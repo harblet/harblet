@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BadgeProps, FormError, FormSubmitEvent } from '@nuxt/ui'
+import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { z } from 'zod'
 import { domainSchema } from '#shared/schemas/domain'
 import { LazyDomainsDeletionModal } from '#components'
@@ -44,12 +44,6 @@ async function removeDomain(domain: Domain) {
   if (await deletionModal.open({ domain }).result) {
     await refresh()
   }
-}
-
-function certificateBadge(certificate: Domain['certificate']): BadgeProps {
-  return certificate
-    ? { label: `${certificate.issuer} certificate`, icon: 'i-lucide-shield-check', color: 'neutral' }
-    : { label: 'No certificate', icon: 'i-lucide-shield-alert', color: 'error' }
 }
 </script>
 

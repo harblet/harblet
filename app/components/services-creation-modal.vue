@@ -16,7 +16,10 @@ const { loading, withLoading } = useLoading()
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSchema>>) {
   try {
-    await withLoading(() => $fetch(`/api/projects/${props.projectId}/services`, { method: 'POST', body: { ...event.data, type: 'image' } }))
+    await withLoading(async () => {
+      const service = await $fetch(`/api/projects/${props.projectId}/services`, { method: 'POST', body: { ...event.data, type: 'image' } })
+      await navigateTo(`/projects/${props.projectId}/services/${service.id}`)
+    })
     emit('close', true)
   } catch (e) {
     const data = (e as { data?: { message?: string, data?: { errors?: FormError[] } } }).data
@@ -32,7 +35,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSchema>>) 
 <template>
   <UModal
     title="New service"
-    description="Runs a Docker image and deploys it right away."
+    description="Runs a Docker image. It starts once you click Deploy, so you can add environment variables first."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>

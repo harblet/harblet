@@ -16,7 +16,7 @@ interface PodList {
   }[]
 }
 
-async function listInstances(namespace: string, name: string, signal: AbortSignal): Promise<LogInstance[]> {
+export async function listInstances(namespace: string, name: string, signal?: AbortSignal): Promise<LogInstance[]> {
   const query = new URLSearchParams({ labelSelector: `app.kubernetes.io/name=${name}` })
   const pods = await kubeFetch<PodList>(`/api/v1/namespaces/${namespace}/pods?${query}`, { signal })
   return pods.items

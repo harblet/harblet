@@ -3,8 +3,6 @@ import { serviceCreationSchema } from '#shared/schemas/service'
 import { services } from '../../../../database/schema'
 
 export default defineEventHandler(async (event) => {
-  const { user } = await requireUserSession(event)
-
   const params = await getValidatedRouterParams(event, projectParamsSchema.safeParse)
   if (!params.success) {
     throw validationError(params.error)
@@ -28,7 +26,6 @@ export default defineEventHandler(async (event) => {
     data.port = await imagePort(data.image)
   }
   const [service] = await db.insert(services).values(serviceValues(project.id, data)).returning()
-  await deployService(service!.id, user.id)
   setResponseStatus(event, 201)
   return service!
 })

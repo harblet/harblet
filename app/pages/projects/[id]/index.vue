@@ -22,24 +22,6 @@ watch(deploying, (value, _, onCleanup) => {
   onCleanup(() => clearInterval(timer))
 }, { immediate: true })
 
-async function createService() {
-  if (await creationModal.open({ projectId: id.value }).result) {
-    await refresh()
-  }
-}
-
-async function createRepository() {
-  if (await repositoryCreationModal.open({ projectId: id.value }).result) {
-    await refresh()
-  }
-}
-
-async function createDatabase() {
-  if (await databaseCreationModal.open({ projectId: id.value }).result) {
-    await refresh()
-  }
-}
-
 async function installTemplate() {
   if (await templateInstallationModal.open({ projectId: id.value }).result) {
     await refresh()
@@ -47,9 +29,9 @@ async function installTemplate() {
 }
 
 const items: DropdownMenuItem[] = [
-  { label: 'Git repository', icon: 'i-lucide-git-branch', onSelect: createRepository },
-  { label: 'Docker image', icon: 'i-lucide-container', onSelect: createService },
-  { label: 'Database', icon: 'i-lucide-database', onSelect: createDatabase },
+  { label: 'Git repository', icon: 'i-lucide-git-branch', onSelect: () => repositoryCreationModal.open({ projectId: id.value }) },
+  { label: 'Docker image', icon: 'i-lucide-container', onSelect: () => creationModal.open({ projectId: id.value }) },
+  { label: 'Database', icon: 'i-lucide-database', onSelect: () => databaseCreationModal.open({ projectId: id.value }) },
   { label: 'Template', icon: 'i-lucide-layout-template', onSelect: installTemplate }
 ]
 

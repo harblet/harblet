@@ -25,7 +25,10 @@ const { loading, withLoading } = useLoading()
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof gitSchema>>) {
   try {
-    await withLoading(() => $fetch(`/api/projects/${props.projectId}/services`, { method: 'POST', body: { ...event.data, type: 'git' } }))
+    await withLoading(async () => {
+      const service = await $fetch(`/api/projects/${props.projectId}/services`, { method: 'POST', body: { ...event.data, type: 'git' } })
+      await navigateTo(`/projects/${props.projectId}/services/${service.id}`)
+    })
     emit('close', true)
   } catch (e) {
     const data = (e as { data?: { message?: string, data?: { errors?: FormError[] } } }).data
@@ -41,7 +44,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitSchema>>) {
 <template>
   <UModal
     title="New service from Git"
-    description="Builds the repository and deploys it right away."
+    description="Builds and runs a Git repository. It starts once you click Deploy, so you can add environment variables first."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>

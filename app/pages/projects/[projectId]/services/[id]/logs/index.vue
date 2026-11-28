@@ -10,7 +10,6 @@ interface Segment {
 }
 
 const maxLines = 5000
-const startingReasons = ['ContainerCreating', 'PodInitializing']
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
 
 const router = useRouter()
@@ -122,21 +121,8 @@ const badge = computed<BadgeProps | undefined>(() => {
   return instance.value ? instanceBadge(instance.value) : undefined
 })
 
-function instanceBadge({ state, reason, previous }: LogInstance): BadgeProps {
-  if (state === 'running') {
-    return { label: 'Running', color: 'success' }
-  }
-  if (state === 'terminated' || previous) {
-    return { label: 'Crashed', color: 'error' }
-  }
-  if (reason && !startingReasons.includes(reason)) {
-    return { label: reason, color: 'error' }
-  }
-  return { label: 'Starting', color: 'info', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } }
-}
-
 const instanceItems = computed(() => instances.value.map(item => ({
-  label: `${item.server ?? 'Waiting for a server'} · ${item.pod.slice(item.pod.lastIndexOf('-') + 1)}`,
+  label: instanceLabel(item),
   value: item.pod,
   chip: { color: instanceBadge(item).color }
 })))

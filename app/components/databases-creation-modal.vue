@@ -36,7 +36,10 @@ watch(() => state.type, (type, previous) => {
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof databaseSchema>>) {
   try {
-    await withLoading(() => $fetch(`/api/projects/${props.projectId}/services`, { method: 'POST', body: event.data }))
+    await withLoading(async () => {
+      const service = await $fetch(`/api/projects/${props.projectId}/services`, { method: 'POST', body: event.data })
+      await navigateTo(`/projects/${props.projectId}/services/${service.id}`)
+    })
     emit('close', true)
   } catch (e) {
     const data = (e as { data?: { message?: string, data?: { errors?: FormError[] } } }).data
@@ -52,7 +55,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof databaseSchema>>)
 <template>
   <UModal
     title="New database"
-    description="Only services in this project can connect to it."
+    description="Only services in this project can connect to it. It starts once you click Deploy."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
