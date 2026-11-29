@@ -47,7 +47,7 @@ curl -fsSL https://harblet.com/install.sh | sudo HARBLET_URL=http://203.0.113.10
 ## First steps
 
 1. **Deploy a service.** Create a project and add a service: a Docker image, a Git repository, a database or a template. For private repositories, connect GitHub or GitLab first under Settings → Git. Services in a project reach each other at the internal address on each service's page. Other projects can't reach them.
-2. **Add a domain.** Point the domain at the first server with a DNS A record and upload its certificate under SSL Certificates. Then add the domain on the service's Domains page.
+2. **Add a domain.** Point the domain with a DNS A record at the address shown on the service's Domains page and upload its certificate under SSL Certificates. Then add the domain on that page, which shows whether the record is set.
 3. **Give Harblet its own domain** under Settings → General. From then on you log in at `https://<domain>`, and you can close port 3000 in your firewall.
 4. **Set up backups.** Add your S3 storage under Backup destinations. Choose it on each database's Backups page, and under Settings → Backups for Harblet itself. Copy the app secret from Settings → Backups and keep it somewhere safe, because restoring Harblet needs it.
 5. **Invite your team** under Invitations.

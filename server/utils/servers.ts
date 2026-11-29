@@ -73,6 +73,12 @@ function randomString(length: number) {
   return Array.from({ length }, () => tokenAlphabet[randomInt(tokenAlphabet.length)]).join('')
 }
 
+export async function firstServerAddress() {
+  const nodes = await kubeFetch<{ items: Node[] }>('/api/v1/nodes')
+  const first = nodes.items.find(isFirstServer)
+  return first && nodeAddress(first)
+}
+
 export async function listServers() {
   const [nodes, current, plans, pods] = await Promise.all([
     kubeFetch<{ items: Node[] }>('/api/v1/nodes'),

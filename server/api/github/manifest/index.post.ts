@@ -1,14 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import { BlockList, isIPv4 } from 'node:net'
+import { isIPv4 } from 'node:net'
 import { githubConnectionSchema } from '#shared/schemas/git-connection'
-
-const privateAddresses = new BlockList()
-privateAddresses.addSubnet('10.0.0.0', 8)
-privateAddresses.addSubnet('100.64.0.0', 10)
-privateAddresses.addSubnet('127.0.0.0', 8)
-privateAddresses.addSubnet('169.254.0.0', 16)
-privateAddresses.addSubnet('172.16.0.0', 12)
-privateAddresses.addSubnet('192.168.0.0', 16)
 
 export default defineEventHandler(async (event) => {
   const result = await readValidatedBody(event, githubConnectionSchema.safeParse)

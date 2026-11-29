@@ -283,7 +283,10 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
                 {{ domain.hostname }}
               </ULink>
               <UBadge
-                v-bind="certificateBadge(domain.certificate)"
+                v-if="!domain.certificate"
+                label="No certificate"
+                icon="i-lucide-shield-alert"
+                color="error"
                 variant="subtle"
               />
             </li>

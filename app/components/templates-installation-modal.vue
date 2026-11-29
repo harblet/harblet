@@ -15,6 +15,7 @@ const toast = useToast()
 const form = useTemplateRef('form')
 const state = reactive<{ template?: string, domain: string }>({ domain: '' })
 const { loading, withLoading } = useLoading()
+const { data: dns } = useLazyFetch('/api/dns', { key: 'dns', server: false })
 
 const items = templates.map(({ id, name, icon }) => ({ label: name, icon, value: id }))
 const template = computed(() => templates.find(({ id }) => id === state.template))
@@ -117,7 +118,7 @@ async function onSubmit(event: FormSubmitEvent<{ template: string, domain: strin
             label="Domain"
             name="domain"
             :hint="needsDomain ? undefined : 'Optional'"
-            :help="needsDomain ? `${template.name} has to know its address. Point the domain at your server with a DNS A record. It needs an uploaded SSL certificate that covers it.` : 'You can also add it later under the service\'s Domains. A domain needs an uploaded SSL certificate that covers it.'"
+            :help="needsDomain ? `${template.name} has to know its address. Point the domain at ${dns?.address ?? 'your server'} with a DNS A record. It needs an uploaded SSL certificate that covers it.` : 'You can also add it later under the service\'s Domains. A domain needs an uploaded SSL certificate that covers it.'"
           >
             <UInput
               v-model="state.domain"

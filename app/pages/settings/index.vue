@@ -7,6 +7,7 @@ useHead({ title: 'Settings' })
 
 const toast = useToast()
 const { siteUrl } = useRuntimeConfig().public
+const { data: dns } = await useFetch('/api/dns', { key: 'dns' })
 const { protocol, hostname } = new URL(siteUrl)
 
 const form = useTemplateRef('form')
@@ -86,7 +87,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
         >
           <UPageCard
             title="Domain"
-            :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at this server with a DNS A record and upload its certificate under SSL Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
+            :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at ${dns?.address ?? 'this server'} with a DNS A record and upload its certificate under SSL Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
             variant="naked"
             orientation="horizontal"
           >
