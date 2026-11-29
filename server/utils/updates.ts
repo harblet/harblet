@@ -27,8 +27,8 @@ const deploymentPath = `/apis/apps/v1/namespaces/${systemNamespace}/deployments/
 let latest: { version: string, url: string, checkedAt: number } | undefined
 let update: { version: string, error?: string } | undefined
 
-async function latestRelease() {
-  if (latest && Date.now() - latest.checkedAt < checkInterval) {
+async function latestRelease(fresh = false) {
+  if (!fresh && latest && Date.now() - latest.checkedAt < checkInterval) {
     return latest
   }
   try {
@@ -65,7 +65,7 @@ export async function getUpdate() {
 }
 
 export async function startUpdate() {
-  const release = await latestRelease()
+  const release = await latestRelease(true) ?? latest
   if (!release || !isNewer(release.version, useRuntimeConfig().version)) {
     throw createError({ statusCode: 409, message: 'There is no newer version to update to.' })
   }
@@ -82,6 +82,7 @@ export async function startUpdate() {
   const { version } = release
   update = { version }
   runUpdate(`${current.replace(/[:@][^/]*$/, '')}:${version}`, version)
+  return version
 }
 
 async function runUpdate(image: string, version: string) {

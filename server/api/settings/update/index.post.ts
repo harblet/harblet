@@ -1,4 +1,5 @@
 export default defineEventHandler(async (event) => {
-  await startUpdate()
+  const version = await startUpdate()
   setResponseStatus(event, 202)
+  return { version }
 })

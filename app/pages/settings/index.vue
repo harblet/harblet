@@ -47,8 +47,8 @@ onMounted(() => {
 
 async function startUpdate() {
   try {
-    await withStartingUpdate(() => $fetch('/api/settings/update', { method: 'POST' }))
-    updatingTo.value = update.value?.latest?.version
+    const { version } = await withStartingUpdate(() => $fetch('/api/settings/update', { method: 'POST' }))
+    updatingTo.value = version
     update.value = update.value && { ...update.value, update: undefined }
   } catch (e) {
     toast.add({ title: (e as { data?: { message?: string } }).data?.message ?? 'Starting the update failed. Try again.', color: 'error' })
