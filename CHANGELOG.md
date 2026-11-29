@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/harblet/harblet/compare/v0.6.0...v0.7.0) (2026-11-29)
+
+
+### Features
+
+* rebuild the service overview and create services without deploying them ([5caa75a](https://github.com/harblet/harblet/commit/5caa75a7e6c43c629432d737aea64735549d9a5d))
+* show the server address and each domain's DNS status on the Domains page ([013d6f5](https://github.com/harblet/harblet/commit/013d6f53aa56c2d48377c84659fa31722861a5f2))
+
+
+### Bug Fixes
+
+* always update to the newest release instead of the one from the last check ([4759fd7](https://github.com/harblet/harblet/commit/4759fd7a232ab1834ce179cd9f3f5a0320b532e7))
+
 ## [0.6.0](https://github.com/harblet/harblet/compare/v0.5.0...v0.6.0) (2026-11-28)
 
 
