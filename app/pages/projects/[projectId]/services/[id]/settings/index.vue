@@ -90,7 +90,10 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSettingsSc
 
 async function onInstancesSubmit(event: FormSubmitEvent<z.output<typeof instancesSchema>>) {
   try {
-    await withScaling(() => $fetch(`/api/services/${id.value}/instances`, { method: 'PUT', body: event.data }))
+    await withScaling(async () => {
+      await $fetch(`/api/services/${id.value}/instances`, { method: 'PUT', body: event.data })
+      await refresh()
+    })
     toast.add({ title: 'Instances saved', color: 'success' })
   } catch (e) {
     const data = (e as { data?: { message?: string, data?: { errors?: FormError[] } } }).data
