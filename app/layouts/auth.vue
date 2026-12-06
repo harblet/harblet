@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const pillars = [
   { icon: 'i-lucide-server', title: 'Runs on your infrastructure', text: 'Your servers, your data, no vendor lock-in.' },
-  { icon: 'i-lucide-rocket', title: 'Deploy from anything', text: 'A GitHub or GitLab repository, a Docker image or a Compose file, with or without a Dockerfile.' },
-  { icon: 'i-lucide-users', title: 'Built for teams', text: 'Invite colleagues by email and work on the same projects.' }
+  { icon: 'i-lucide-rocket', title: 'Deploy from anything', text: 'A GitHub or GitLab repository with or without a Dockerfile, a Docker image or a ready-made template.' },
+  { icon: 'i-lucide-users', title: 'Built for teams', text: 'Invite colleagues with a link and work on the same projects.' }
 ]
 </script>
 
@@ -32,7 +32,7 @@ const pillars = [
           The developer platform you host yourself.
         </h2>
         <p class="mt-4 text-lg text-white/60 text-pretty">
-          Build and run apps, databases and Compose stacks on your own servers, with the workflow you know from managed platforms.
+          Deploy apps, databases and ready-made templates on your own servers, with the workflow you know from managed platforms.
         </p>
       </div>
 
