@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/harblet/harblet/compare/v0.7.0...v0.8.0) (2026-12-07)
+
+
+### Features
+
+* show metrics for every instance of a service ([1ae815c](https://github.com/harblet/harblet/commit/1ae815c170b84eb909b94d8bbe0c406d9fdf5afc))
+
+
+### Bug Fixes
+
+* drop Compose files and email invitations from the login page's text ([530c630](https://github.com/harblet/harblet/commit/530c630118acae4b4c1ab38a56c284417e83b4dc))
+* show the saved instance count after switching tabs ([43579c2](https://github.com/harblet/harblet/commit/43579c2fb5ed79cfdbc22bdda894caab7713e9f3))
+
 ## [0.7.0](https://github.com/harblet/harblet/compare/v0.6.0...v0.7.0) (2026-11-29)
 
 
