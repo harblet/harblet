@@ -16,6 +16,6 @@ export function instanceBadge({ state, reason, previous }: LogInstance): BadgePr
   return { label: 'Starting', color: 'info', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } }
 }
 
-export function instanceLabel({ server, pod }: LogInstance) {
+export function instanceLabel({ server, pod }: Pick<LogInstance, 'server' | 'pod'>) {
   return `${server ?? 'Waiting for a server'} · ${pod.slice(pod.lastIndexOf('-') + 1)}`
 }

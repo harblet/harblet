@@ -213,6 +213,18 @@ export const serviceMetrics = pgTable('service_metrics', {
   networkOut: real('network_out')
 }, table => [primaryKey({ columns: [table.serviceId, table.time] })])
 
+export const instanceMetrics = pgTable('instance_metrics', {
+  serviceId: text('service_id').notNull().references(() => services.id, { onDelete: 'cascade' }),
+  time: timestamp('time').notNull(),
+  pod: text('pod').notNull(),
+  server: text('server').notNull(),
+  cpu: real('cpu').notNull(),
+  cores: real('cores').notNull(),
+  memory: bigint('memory', { mode: 'number' }).notNull(),
+  networkIn: real('network_in'),
+  networkOut: real('network_out')
+}, table => [primaryKey({ columns: [table.serviceId, table.time, table.pod] })])
+
 export const appRelations = defineRelationsPart(
   { users, invitations, projects, gitConnections, services, deployments, certificates, domains, environmentVariables, volumes, deploymentVariables, backupDestinations, settings, backups, restores },
   r => ({

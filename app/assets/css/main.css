@@ -1,2 +1,19 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+:root {
+  --chart-series-1: var(--color-blue-500, oklch(62.3% 0.214 259.815));
+  --chart-series-2: var(--color-orange-500, oklch(70.5% 0.213 47.604));
+  --chart-series-3: var(--color-pink-500, oklch(65.6% 0.241 354.308));
+  --chart-series-4: var(--color-lime-500, oklch(76.8% 0.233 130.85));
+  --chart-series-5: var(--color-purple-500, oklch(62.7% 0.265 303.9));
+  --chart-series-6: var(--color-emerald-500, oklch(69.6% 0.17 162.48));
+  --chart-series-7: var(--color-fuchsia-500, oklch(66.7% 0.295 322.15));
+  --chart-series-8: var(--color-cyan-500, oklch(71.5% 0.143 215.221));
+}
+
+.dark {
+  --chart-series-4: var(--color-lime-600, oklch(64.8% 0.2 131.684));
+  --chart-series-6: var(--color-emerald-600, oklch(59.6% 0.145 163.225));
+  --chart-series-8: var(--color-cyan-600, oklch(60.9% 0.126 221.723));
+}

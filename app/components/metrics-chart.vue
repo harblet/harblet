@@ -12,16 +12,18 @@ type Row = { x: string, category: string, raw?: number }
 const props = defineProps<{
   title: string
   samples: ({ time: string } & Record<string, unknown>)[]
-  series: { key: string, label: string, text?: string }[]
+  series: { key: string, label: string, text?: string, color?: string, dashed?: boolean, muted?: boolean }[]
   unit: 'percent' | 'bytes' | 'bytes/s'
   max?: number
+  lines?: boolean
 }>()
 
 const minute = 60_000
 const hour = 60 * minute
 const day = 24 * hour
 const tickSteps = [5 * minute, 10 * minute, 15 * minute, 30 * minute, hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour, day, 2 * day, 5 * day, 10 * day]
-const colors = ['var(--ui-chart-1)', 'var(--ui-chart-4)']
+const defaultColors = ['var(--ui-chart-1)', 'var(--ui-chart-4)']
+const colors = computed(() => props.series.map((item, index) => item.muted ? 'var(--ui-text-dimmed)' : item.color ?? defaultColors[index % defaultColors.length]!))
 const units = ['B', 'KB', 'MB', 'GB', 'TB']
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
@@ -58,6 +60,14 @@ function formatTick(value: number) {
   return props.unit === 'percent' ? `${number}%` : `${number} ${units[exponent.value]}${props.unit === 'bytes/s' ? '/s' : ''}`
 }
 
+function seriesOf(point: ChartPoint<Row>) {
+  return props.series.find(({ key }) => key === point.datum.category)
+}
+
+function markerStyle(color?: string, dashed?: boolean) {
+  return dashed ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { backgroundColor: color }
+}
+
 function sortPoints(points: ChartPoint<Row>[]) {
   return points.toSorted((a, b) => props.series.findIndex(({ key }) => key === a.datum.category) - props.series.findIndex(({ key }) => key === b.datum.category))
 }
@@ -67,9 +77,13 @@ const definition = computed(() => {
   const keys = props.series.map(({ key }) => key)
   const data = rows.value.map(row => ({ ...row, value: row.raw === undefined ? undefined : row.raw / divisor }))
   const isolated = data.filter((row, i) => row.value !== undefined && data[i - keys.length]?.value === undefined && data[i + keys.length]?.value === undefined)
+  const styles = new Map(props.series.map(item => [item.key, item.muted ? 'muted' : item.dashed ? 'dashed' : 'solid']))
   const marks = [
-    ...keys.map((key, index) => decorative(areaY(data.filter(row => row.category === key), { x: 'x', y1: 0, y2: 'value', z: 'category', color: 'category', fill: `url(#area-${index + 1})`, fillOpacity: 1 }))),
-    lineY(data, { x: 'x', y: 'value', z: 'category', color: 'category', strokeWidth: 2 }),
+    ...(props.lines ? [] : keys.map((key, index) => decorative(areaY(data.filter(row => row.category === key), { x: 'x', y1: 0, y2: 'value', z: 'category', color: 'category', fill: `url(#area-${index + 1})`, fillOpacity: 1 })))),
+    ...['muted', 'solid', 'dashed'].flatMap((style) => {
+      const rows = data.filter(row => styles.get(row.category) === style)
+      return rows.length ? [lineY(rows, { x: 'x', y: 'value', z: 'category', color: 'category', strokeWidth: style === 'muted' ? 1 : 2, ...(style === 'dashed' && { strokeDasharray: '4 4' }) })] : []
+    }),
     decorative(dot(isolated, { x: 'x', y: 'value', color: 'category', r: 2 })),
     crosshair({ x: true, y: false })
   ]
@@ -90,7 +104,7 @@ const definition = computed(() => {
     color: {
       scale: scaleOrdinal().domain(keys).range(keys.map((_, index) => `var(--ts-chart-${index + 1})`))
     },
-    gradients: keys.map((_, index) => ({
+    gradients: (props.lines ? [] : keys).map((_, index) => ({
       id: `area-${index + 1}`,
       x1: 0,
       y1: 0,
@@ -115,13 +129,14 @@ const definition = computed(() => {
       <div class="flex flex-wrap gap-x-4 gap-y-1">
         <span
           v-for="(item, index) in series"
+          v-show="!item.muted"
           :key="item.key"
           class="flex items-center gap-1.5"
         >
-          <template v-if="series.length > 1">
+          <template v-if="series.length > 1 || lines">
             <span
               class="size-2 shrink-0 rounded-full"
-              :style="{ backgroundColor: colors[index] }"
+              :style="markerStyle(colors[index], item.dashed)"
             />
             {{ item.label }}
           </template>
@@ -149,9 +164,9 @@ const definition = computed(() => {
           >
             <span
               class="size-2 shrink-0 rounded-full"
-              :style="{ backgroundColor: point.color }"
+              :style="markerStyle(point.color, seriesOf(point)?.dashed)"
             />
-            <span>{{ series.find(({ key }) => key === point.datum.category)?.label }}</span>
+            <span>{{ seriesOf(point)?.label }}</span>
             <span class="ms-auto ps-4 font-medium text-highlighted tabular-nums">{{ format(point.datum.raw!) }}</span>
           </div>
         </template>

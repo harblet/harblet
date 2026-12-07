@@ -1,8 +1,8 @@
-import { and, desc, eq, gte, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import type { AnyColumn } from 'drizzle-orm'
 import { metricInterval, metricRanges } from '#shared/schemas/metric'
 import type { MetricRange } from '#shared/schemas/metric'
-import { serverMetrics, serviceMetrics } from '../database/schema'
+import { instanceMetrics, serverMetrics, serviceMetrics } from '../database/schema'
 
 interface Network {
   time: string
@@ -33,7 +33,7 @@ interface NodeList {
 
 interface PodList {
   items: {
-    metadata: { uid: string, namespace: string, labels: Record<string, string>, deletionTimestamp?: string }
+    metadata: { uid: string, name: string, namespace: string, labels: Record<string, string>, deletionTimestamp?: string }
     status: { phase: string }
   }[]
 }
@@ -44,6 +44,7 @@ const logger = useLogger('utils:metrics')
 
 const minute = 60_000
 const retention = 7 * 24 * 60 * minute
+const maxPastInstances = 50
 const virtualInterfaces = /^(cni|flannel)/
 const counters = new Map<string, Counter>()
 let sampling: Promise<unknown> = Promise.resolve()
@@ -71,11 +72,28 @@ function networkRate(key: string, network?: Network) {
   return current.rate
 }
 
+async function insertRows<T extends { serviceId: string }>(rows: T[], insert: (rows: T[]) => Promise<unknown>) {
+  if (!rows.length) {
+    return
+  }
+  await insert(rows).catch(async (error) => {
+    if ((error as { cause?: { code?: string } }).cause?.code !== '23503') {
+      throw error
+    }
+    const existing = await db.query.services.findMany({ where: { id: { in: rows.map(row => row.serviceId) } }, columns: { id: true } })
+    const ids = new Set(existing.map(({ id }) => id))
+    const kept = rows.filter(row => ids.has(row.serviceId))
+    if (kept.length) {
+      await insert(kept)
+    }
+  })
+}
+
 async function sample() {
   const [nodes, pods, services] = await Promise.all([
     kubeFetch<NodeList>('/api/v1/nodes'),
     kubeFetch<PodList>(`/api/v1/pods?${new URLSearchParams({ labelSelector: 'app.kubernetes.io/managed-by=harblet,app.kubernetes.io/name' })}`),
-    db.query.services.findMany({ columns: { id: true, hostname: true }, with: { project: { columns: { namespace: true } } } })
+    db.query.services.findMany({ columns: { id: true, hostname: true, instances: true }, with: { project: { columns: { namespace: true } } } })
   ])
   const time = new Date()
   const cores = new Map(nodes.items.map(node => [node.metadata.name, parseQuantity(node.status.capacity.cpu)]))
@@ -101,6 +119,8 @@ async function sample() {
 
   const stats = new Map([...summaries].flatMap(([server, summary]) => (summary.pods ?? []).map(pod => [pod.podRef.uid, { ...pod, server }] as const)))
   const serviceIds = new Map(services.map(service => [`${service.project.namespace}/${service.hostname}`, service.id]))
+  const scaled = new Set(services.filter(service => service.instances > 1).map(service => service.id))
+  const instanceRows: typeof instanceMetrics.$inferInsert[] = []
   const usage = new Map<string, { cpu: number, memory: number, networkIn: number | null, networkOut: number | null, servers: Set<string>, complete: boolean }>()
   for (const { metadata, status } of pods.items) {
     const serviceId = serviceIds.get(`${metadata.namespace}/${metadata.labels['app.kubernetes.io/name']}`)
@@ -124,6 +144,9 @@ async function sample() {
       total.networkIn = (total.networkIn ?? 0) + network.in
       total.networkOut = (total.networkOut ?? 0) + network.out
     }
+    if (scaled.has(serviceId)) {
+      instanceRows.push({ serviceId, time, pod: metadata.name, server: pod.server, cpu: cpu / 1e9, cores: cores.get(pod.server)!, memory, networkIn: network?.in ?? null, networkOut: network?.out ?? null })
+    }
   }
   const serviceRows = [...usage]
     .filter(([, total]) => total.complete)
@@ -140,19 +163,8 @@ async function sample() {
   if (serverRows.length) {
     await db.insert(serverMetrics).values(serverRows)
   }
-  if (serviceRows.length) {
-    await db.insert(serviceMetrics).values(serviceRows).catch(async (error) => {
-      if ((error as { cause?: { code?: string } }).cause?.code !== '23503') {
-        throw error
-      }
-      const existing = await db.query.services.findMany({ where: { id: { in: serviceRows.map(row => row.serviceId) } }, columns: { id: true } })
-      const ids = new Set(existing.map(({ id }) => id))
-      const rows = serviceRows.filter(row => ids.has(row.serviceId))
-      if (rows.length) {
-        await db.insert(serviceMetrics).values(rows)
-      }
-    })
-  }
+  await insertRows(serviceRows, rows => db.insert(serviceMetrics).values(rows))
+  await insertRows(instanceRows, rows => db.insert(instanceMetrics).values(rows))
   for (const [key, counter] of counters) {
     if (counter.time < time.getTime() - 10 * minute) {
       counters.delete(key)
@@ -164,6 +176,7 @@ async function prune() {
   const before = new Date(Date.now() - retention)
   await db.delete(serverMetrics).where(lt(serverMetrics.time, before))
   await db.delete(serviceMetrics).where(lt(serviceMetrics.time, before))
+  await db.delete(instanceMetrics).where(lt(instanceMetrics.time, before))
 }
 
 export function scheduleMetrics() {
@@ -273,5 +286,48 @@ export async function getServiceMetrics(serviceId: string, range: MetricRange) {
   return {
     current: current ? withCpuPercent(current) : null,
     samples: fill(new Map(rows.map(({ index, ...values }) => [index, values])), window)
+  }
+}
+
+export async function listInstanceMetrics(serviceId: string, range: MetricRange) {
+  const window = buckets(range)
+  const index = bucketIndex(instanceMetrics.time, window)
+  const [rows, recent] = await Promise.all([
+    db.select({
+      pod: instanceMetrics.pod,
+      index,
+      server: sql<string>`max(${instanceMetrics.server})`,
+      cpu: averagePercent(instanceMetrics.cpu, instanceMetrics.cores),
+      memory: average(instanceMetrics.memory),
+      networkIn: average(instanceMetrics.networkIn),
+      networkOut: average(instanceMetrics.networkOut)
+    }).from(instanceMetrics).where(and(eq(instanceMetrics.serviceId, serviceId), gte(instanceMetrics.time, window.since))).groupBy(instanceMetrics.pod, index),
+    db.select().from(instanceMetrics)
+      .where(and(eq(instanceMetrics.serviceId, serviceId), gte(instanceMetrics.time, recently())))
+      .orderBy(instanceMetrics.time)
+  ])
+  const current = new Map(recent.map(row => [row.pod, row]))
+  const stopped = new Map<string, { server: string, index: number }>()
+  for (const { pod, server, index } of rows) {
+    if (!current.has(pod) && index >= (stopped.get(pod)?.index ?? index)) {
+      stopped.set(pod, { server, index })
+    }
+  }
+  const past = [...stopped].sort(([, a], [, b]) => b.index - a.index).slice(0, maxPastInstances)
+  const shown = new Set([...current.keys(), ...past.map(([pod]) => pod)])
+  const points = new Map<number, Record<string, Omit<typeof rows[number], 'pod' | 'index' | 'server'>>>()
+  for (const { pod, index, server, ...values } of rows) {
+    if (shown.has(pod)) {
+      points.set(index, { ...points.get(index), [pod]: values })
+    }
+  }
+  return {
+    instances: [
+      ...[...current.values()]
+        .sort((a, b) => a.server.localeCompare(b.server) || a.pod.localeCompare(b.pod))
+        .map(row => ({ pod: row.pod, server: row.server, current: withCpuPercent(row) })),
+      ...past.map(([pod, { server }]) => ({ pod, server, current: null }))
+    ],
+    samples: fill(points, window)
   }
 }
