@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/harblet/harblet/compare/v0.9.0...v0.10.0) (2026-12-10)
+
+
+### Features
+
+* add an invite member button to the members page ([aa393ec](https://github.com/harblet/harblet/commit/aa393ec338f853b57806e6a180d9cfd9ed48ed7e))
+
 ## [0.9.0](https://github.com/harblet/harblet/compare/v0.8.0...v0.9.0) (2026-12-10)
 
 
