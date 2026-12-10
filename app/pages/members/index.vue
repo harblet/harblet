@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
-import { LazyMembersDeletionModal } from '#components'
+import { LazyInvitationsCreationModal, LazyMembersDeletionModal } from '#components'
 
 useHead({ title: 'Members' })
 
 const toast = useToast()
 const overlay = useOverlay()
+const invitationModal = overlay.create(LazyInvitationsCreationModal)
 const deletionModal = overlay.create(LazyMembersDeletionModal)
 const { user } = useUserSession()
 const { data: members, error, refresh } = await useFetch('/api/members')
@@ -56,7 +57,15 @@ const columns: TableColumn<Member>[] = [
 <template>
   <UDashboardPanel id="members">
     <template #header>
-      <UDashboardNavbar title="Members" />
+      <UDashboardNavbar title="Members">
+        <template #right>
+          <UButton
+            label="Invite member"
+            icon="i-lucide-user-round-plus"
+            @click="invitationModal.open()"
+          />
+        </template>
+      </UDashboardNavbar>
     </template>
 
     <template #body>
