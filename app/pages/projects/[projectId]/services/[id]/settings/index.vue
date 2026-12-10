@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { z } from 'zod'
-import { databaseSettingsSchema, gitSettingsSchema, instancesSchema, isDatabase, serviceSettingsSchema } from '#shared/schemas/service'
+import { cpuLimits, databaseMemoryLimits, databaseSettingsSchema, formatMemoryLimit, gitSettingsSchema, instancesSchema, isDatabase, memoryLimits, serviceSettingsSchema } from '#shared/schemas/service'
 import { LazyDeployHookRegenerationModal, LazyServicesDeletionModal } from '#components'
 
 const router = useRouter()
@@ -16,7 +16,17 @@ const { data: service, refresh } = await useFetch(`/api/services/${id.value}`, {
 const { data: volumes } = await useFetch(`/api/services/${id.value}/volumes`, { key: `volumes-${id.value}` })
 const database = computed(() => !!service.value && isDatabase(service.value.type))
 const git = computed(() => service.value?.type === 'git')
-const schema = computed(() => database.value ? databaseSettingsSchema : git.value ? gitSettingsSchema : serviceSettingsSchema)
+const schema = computed(() => {
+  const type = service.value?.type
+  return type && isDatabase(type) ? databaseSettingsSchema(type) : git.value ? gitSettingsSchema : serviceSettingsSchema
+})
+const noLimit = { label: 'No limit', value: null }
+const cpuLimitItems = [noLimit, ...cpuLimits.map(value => ({ label: `${value} ${value === 1 ? 'core' : 'cores'}`, value }))]
+const memoryLimitItems = computed(() => {
+  const type = service.value?.type
+  const limits = type && isDatabase(type) ? databaseMemoryLimits(type) : memoryLimits
+  return [noLimit, ...limits.map(value => ({ label: formatMemoryLimit(value), value }))]
+})
 const deployHookFields = computed(() => {
   if (!service.value) {
     return []
@@ -46,6 +56,8 @@ const state = reactive<{
   command: string
   healthCheckPath?: string | null
   startTimeout?: number
+  cpuLimit?: number | null
+  memoryLimit?: number | null
 }>({ name: '', image: '', repository: '', branch: '', autoDeploy: true, rootDirectory: '', dockerfilePath: '', worker: false, command: '' })
 const { loading, withLoading } = useLoading()
 const instancesForm = useTemplateRef('instancesForm')
@@ -67,17 +79,22 @@ watch(service, (value) => {
     port: value?.port,
     command: value?.command ?? '',
     healthCheckPath: value?.healthCheckPath ?? '',
-    startTimeout: value?.startTimeout
+    startTimeout: value?.startTimeout,
+    cpuLimit: value?.cpuLimit,
+    memoryLimit: value?.memoryLimit
   })
 }, { immediate: true })
 
-async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSettingsSchema> | z.output<typeof gitSettingsSchema> | z.output<typeof databaseSettingsSchema>>) {
+async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSettingsSchema> | z.output<typeof gitSettingsSchema> | z.output<ReturnType<typeof databaseSettingsSchema>>>) {
+  const deploy = !database.value
+    || (event.data.cpuLimit ?? null) !== service.value?.cpuLimit
+    || (event.data.memoryLimit ?? null) !== service.value?.memoryLimit
   try {
     await withLoading(async () => {
       await $fetch(`/api/services/${id.value}`, { method: 'PATCH', body: event.data })
       await refresh()
     })
-    toast.add({ title: 'Settings saved', description: database.value ? undefined : 'Deploy the service to apply them.', color: 'success' })
+    toast.add({ title: 'Settings saved', description: deploy ? 'Deploy the service to apply them.' : undefined, color: 'success' })
   } catch (e) {
     const data = (e as { data?: { message?: string, data?: { errors?: FormError[] } } }).data
     if (data?.data?.errors) {
@@ -117,7 +134,7 @@ async function onInstancesSubmit(event: FormSubmitEvent<z.output<typeof instance
     >
       <UPageCard
         title="Settings"
-        :description="database ? undefined : git ? 'Changes to the repository, type, port, health check and start timeout apply on the next deployment.' : 'Changes to the image, start command, type, port, health check and start timeout apply on the next deployment.'"
+        :description="database ? 'Changes to the limits apply on the next deployment.' : git ? 'Changes to the repository, type, port, health check, start timeout and limits apply on the next deployment.' : 'Changes to the image, start command, type, port, health check, start timeout and limits apply on the next deployment.'"
         variant="naked"
         orientation="horizontal"
       >
@@ -291,6 +308,32 @@ async function onInstancesSubmit(event: FormSubmitEvent<z.output<typeof instance
             />
           </UFormField>
         </template>
+
+        <UFormField
+          label="CPU limit"
+          name="cpuLimit"
+          :help="`The most CPU ${database ? 'the database' : 'each instance'} may use.`"
+        >
+          <USelect
+            v-model="state.cpuLimit"
+            :items="cpuLimitItems"
+            placeholder="No limit"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Memory limit"
+          name="memoryLimit"
+          :help="`The most memory ${database ? 'the database' : 'each instance'} may use. ${database ? 'A database' : 'An instance'} that reaches it is restarted.`"
+        >
+          <USelect
+            v-model="state.memoryLimit"
+            :items="memoryLimitItems"
+            placeholder="No limit"
+            class="w-full"
+          />
+        </UFormField>
       </UPageCard>
     </UForm>
 

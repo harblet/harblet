@@ -8,6 +8,7 @@ export const databaseEngines = {
     port: 5432,
     scheme: 'postgresql',
     defaultUser: 'postgres',
+    minMemory: 256,
     reservedDatabases: ['template0', 'template1']
   },
   mysql: {
@@ -17,6 +18,7 @@ export const databaseEngines = {
     port: 3306,
     scheme: 'mysql',
     defaultUser: 'root',
+    minMemory: 1024,
     reservedDatabases: ['mysql', 'sys', 'information_schema', 'performance_schema']
   }
 }
@@ -153,11 +155,29 @@ const command = z.string({ error: 'Enter a command' })
   .refine(value => splitCommand(value), 'Close the open quote')
   .nullish()
 
-export const serviceSettingsSchema = serviceSchema.extend({ command, healthCheckPath, startTimeout })
+export const cpuLimits = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32]
 
-export const gitSettingsSchema = gitSchema.extend({ autoDeploy: z.boolean(), healthCheckPath, startTimeout })
+export const memoryLimits = [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]
 
-export const databaseSettingsSchema = serviceSchema.pick({ name: true })
+export function databaseMemoryLimits(type: DatabaseType) {
+  return memoryLimits.filter(limit => limit >= databaseEngines[type].minMemory)
+}
+
+export function formatMemoryLimit(limit: number) {
+  return limit < 1024 ? `${limit} MB` : `${limit / 1024} GB`
+}
+
+const cpuLimit = z.literal(cpuLimits, 'Choose a CPU limit').nullish()
+
+const memoryLimit = (limits = memoryLimits) => z.literal(limits, 'Choose a memory limit').nullish()
+
+export const serviceSettingsSchema = serviceSchema.extend({ command, healthCheckPath, startTimeout, cpuLimit, memoryLimit: memoryLimit() })
+
+export const gitSettingsSchema = gitSchema.extend({ autoDeploy: z.boolean(), healthCheckPath, startTimeout, cpuLimit, memoryLimit: memoryLimit() })
+
+export function databaseSettingsSchema(type: DatabaseType) {
+  return serviceSchema.pick({ name: true }).extend({ cpuLimit, memoryLimit: memoryLimit(databaseMemoryLimits(type)) })
+}
 
 export const instancesSchema = z.object({
   instances: z.int('Enter a whole number').min(1, 'Use 1 to 10 instances').max(10, 'Use 1 to 10 instances')

@@ -154,7 +154,7 @@ const instanceItems = computed(() => instances.value.map(item => ({
         v-if="instance?.restarts"
         class="text-sm text-muted"
       >
-        {{ instance.restarts }} {{ instance.restarts === 1 ? 'restart' : 'restarts' }}
+        {{ instanceRestarts(instance) }}
       </span>
     </div>
 

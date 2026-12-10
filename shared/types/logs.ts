@@ -6,4 +6,5 @@ export interface LogInstance {
   reason?: string
   restarts: number
   previous: boolean
+  outOfMemory: boolean
 }

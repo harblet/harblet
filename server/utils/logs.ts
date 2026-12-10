@@ -10,7 +10,7 @@ interface PodList {
         containerID?: string
         restartCount: number
         state: { running?: object, waiting?: { reason?: string }, terminated?: { reason?: string } }
-        lastState: { terminated?: { containerID?: string } }
+        lastState: { terminated?: { containerID?: string, reason?: string } }
       }[]
     }
   }[]
@@ -32,7 +32,8 @@ export async function listInstances(namespace: string, name: string, signal?: Ab
         state: container?.state.running ? 'running' : container?.state.terminated ? 'terminated' : 'waiting',
         reason: container?.state.waiting?.reason ?? container?.state.terminated?.reason,
         restarts: container?.restartCount ?? 0,
-        previous: !!previous
+        previous: !!previous,
+        outOfMemory: (container?.state.terminated ?? container?.lastState.terminated)?.reason === 'OOMKilled'
       }
     })
 }

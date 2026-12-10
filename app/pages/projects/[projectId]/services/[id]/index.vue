@@ -352,7 +352,7 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
                 v-if="instance.restarts"
                 class="text-sm text-muted"
               >
-                {{ instance.restarts }} {{ instance.restarts === 1 ? 'restart' : 'restarts' }}
+                {{ instanceRestarts(instance) }}
               </span>
               <UBadge
                 v-bind="instanceBadge(instance)"

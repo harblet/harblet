@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { isDatabase, splitCommand } from '#shared/schemas/service'
+import { formatMemoryLimit, isDatabase, splitCommand } from '#shared/schemas/service'
 import { deploymentVariables, deployments, services } from '../database/schema'
 
 const logger = useLogger('utils:deployments')
@@ -37,7 +37,7 @@ type Source = {
 interface PodList {
   items: {
     metadata: { uid: string }
-    status: { containerStatuses?: { imageID?: string, state: { waiting?: { reason: string, message?: string } } }[] }
+    status: { containerStatuses?: { imageID?: string, state: { waiting?: { reason: string, message?: string } }, lastState?: { terminated?: { reason?: string } } }[] }
   }[]
 }
 
@@ -267,6 +267,15 @@ async function resolvePort(
   return resolved
 }
 
+function containerResources({ cpuLimit, memoryLimit }: Service) {
+  const limits = {
+    ...(cpuLimit && { cpu: String(cpuLimit) }),
+    ...(memoryLimit && { memory: `${memoryLimit}Mi` })
+  }
+  const limited = Object.keys(limits)
+  return limited.length ? { limits, requests: Object.fromEntries(limited.map(resource => [resource, '0'])) } : undefined
+}
+
 async function rollOut(
   { id, image, imageDigest, port, healthCheckPath, command, environmentVariables }: {
     id: string
@@ -294,6 +303,7 @@ async function rollOut(
   const reference = imageDigest ? `${image?.split('@')[0]}@${imageDigest}` : image
   const imagePullPolicy = imageDigest ? 'IfNotPresent' : 'Always'
   const database = databaseContainer(service)
+  const resources = containerResources(service)
   const variables = database
     ? Object.entries(database.env).map(([key, value]) => ({ key, value }))
     : service.type === 'git' && port && !environmentVariables.some(({ key }) => key === 'PORT')
@@ -332,6 +342,7 @@ async function rollOut(
                 envFrom: [{ secretRef: { name: secret } }],
                 ports: [{ name: service.type, containerPort: database.port }],
                 readinessProbe: { exec: { command: database.probe } },
+                resources,
                 volumeMounts: [{ name: 'data', mountPath: database.mountPath }]
               }]
             }
@@ -390,6 +401,7 @@ async function rollOut(
                 envFrom: [{ secretRef: { name: secret } }],
                 ports: port ? [{ name: 'http', containerPort: port }] : [],
                 readinessProbe: port ? probe : undefined,
+                resources,
                 volumeMounts: volumes.map(({ name, mountPath }) => ({ name, mountPath }))
               }],
               volumes: volumes.map(({ name, claimName }) => ({ name, persistentVolumeClaim: { claimName } })),
@@ -428,32 +440,32 @@ async function rollOut(
     return finishDeployment(id, { status: 'failed', error: (error as Error).message })
   }
 
-  trackDeployment(id, namespace, service.hostname, database ? 'statefulsets' : 'deployments', service.startTimeout)
+  trackDeployment(id, namespace, service.hostname, database ? 'statefulsets' : 'deployments', service.startTimeout, service.memoryLimit)
 }
 
 export async function resumeDeployments() {
   const pending = await db.query.deployments.findMany({
     where: { status: { in: ['building', 'deploying'] } },
     columns: { id: true, status: true },
-    with: { service: { columns: { hostname: true, type: true, startTimeout: true }, with: { project: { columns: { namespace: true } } } } }
+    with: { service: { columns: { hostname: true, type: true, startTimeout: true, memoryLimit: true }, with: { project: { columns: { namespace: true } } } } }
   })
   for (const deployment of pending) {
     if (deployment.status === 'building') {
       trackBuild(deployment.id)
     } else {
-      const { hostname, type, startTimeout, project } = deployment.service
-      trackDeployment(deployment.id, project.namespace, hostname, isDatabase(type) ? 'statefulsets' : 'deployments', startTimeout)
+      const { hostname, type, startTimeout, memoryLimit, project } = deployment.service
+      trackDeployment(deployment.id, project.namespace, hostname, isDatabase(type) ? 'statefulsets' : 'deployments', startTimeout, memoryLimit)
     }
   }
   startQueuedDeployments().catch(error => logger.error(error))
 }
 
-async function trackDeployment(id: string, namespace: string, name: string, kind: WorkloadKind, startTimeout: number) {
+async function trackDeployment(id: string, namespace: string, name: string, kind: WorkloadKind, startTimeout: number, memoryLimit: number | null) {
   const startedAt = Date.now()
   let failingSince: number | undefined
   while (true) {
     try {
-      const result = await checkRollout(id, namespace, name, kind, startedAt, startTimeout)
+      const result = await checkRollout(id, namespace, name, kind, startedAt, startTimeout, memoryLimit)
       if (result) {
         if (result.status === 'succeeded') {
           const stale = `app.kubernetes.io/name=${name},harblet.com/deployment!=${id}`
@@ -475,7 +487,7 @@ async function trackDeployment(id: string, namespace: string, name: string, kind
   }
 }
 
-async function checkRollout(id: string, namespace: string, name: string, kind: WorkloadKind, startedAt: number, startTimeout: number): Promise<Result | undefined> {
+async function checkRollout(id: string, namespace: string, name: string, kind: WorkloadKind, startedAt: number, startTimeout: number, memoryLimit: number | null): Promise<Result | undefined> {
   const workload = await kubeFetch<Workload>(`/apis/apps/v1/namespaces/${namespace}/${kind}/${name}`)
   if (workload.spec.template.metadata.labels['harblet.com/deployment'] !== id) {
     return { status: 'cancelled' }
@@ -503,11 +515,10 @@ async function checkRollout(id: string, namespace: string, name: string, kind: W
     .reduce((total, event) => total + eventCount(event), 0)
 
   const containers = pods.items.flatMap(pod => pod.status.containerStatuses ?? [])
-  const waiting = containers
-    .map(container => container.state.waiting)
-    .find(waiting => waiting && failureReasons.includes(waiting.reason) && (waiting.reason !== 'ImagePullBackOff' || failedPulls > 1))
-  if (waiting) {
-    return { status: 'failed', error: waiting.message ?? waiting.reason }
+  const failing = containers.find(({ state: { waiting } }) => waiting && failureReasons.includes(waiting.reason) && (waiting.reason !== 'ImagePullBackOff' || failedPulls > 1))
+  if (failing) {
+    const waiting = failing.state.waiting!
+    return { status: 'failed', error: failing.lastState?.terminated?.reason === 'OOMKilled' ? outOfMemoryError(memoryLimit) : waiting.message ?? waiting.reason }
   }
 
   const { replicas } = workload.spec
@@ -522,6 +533,12 @@ async function checkRollout(id: string, namespace: string, name: string, kind: W
   if (Date.now() - startedAt >= startTimeout * 60 * 1000) {
     return { status: 'failed', error: `The service did not become ready within ${startTimeout} ${startTimeout === 1 ? 'minute' : 'minutes'}.` }
   }
+}
+
+function outOfMemoryError(memoryLimit: number | null) {
+  return memoryLimit
+    ? `An instance ran out of memory and was stopped. Its memory limit is ${formatMemoryLimit(memoryLimit)}. Raise the limit in the service's settings and deploy again.`
+    : 'An instance ran out of memory and was stopped, because its server had none left. Free memory on the server or add a server, and deploy again.'
 }
 
 async function listEvents(namespace: string, pods: PodList) {
