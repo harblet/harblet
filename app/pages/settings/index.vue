@@ -18,6 +18,7 @@ const { loading, withLoading } = useLoading()
 const { data: update } = useLazyFetch('/api/settings/update', { key: 'update', server: false })
 const updatingTo = ref<string>()
 const restarting = ref(false)
+const ready = ref(false)
 const { loading: startingUpdate, withLoading: withStartingUpdate } = useLoading()
 
 watch(update, (value) => {
@@ -32,8 +33,9 @@ onMounted(() => {
       return
     }
     const status = await $fetch('/api/settings/update', { timeout: 2000 }).catch(() => undefined)
-    restarting.value = !status
+    restarting.value ||= !status
     if (status?.version === updatingTo.value) {
+      ready.value = true
       reloadNuxtApp()
     } else if (status && (!status.update || status.update.error)) {
       if (!status.update) {
@@ -49,6 +51,7 @@ async function startUpdate() {
   try {
     const { version } = await withStartingUpdate(() => $fetch('/api/settings/update', { method: 'POST' }))
     updatingTo.value = version
+    restarting.value = false
     update.value = update.value && { ...update.value, update: undefined }
   } catch (e) {
     toast.add({ title: (e as { data?: { message?: string } }).data?.message ?? 'Starting the update failed. Try again.', color: 'error' })
@@ -185,20 +188,20 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
           <div class="flex flex-col gap-3 text-sm">
             <div class="flex items-center gap-2">
               <UIcon
-                :name="restarting ? 'i-lucide-circle-check' : 'i-lucide-loader-circle'"
+                :name="restarting || ready ? 'i-lucide-circle-check' : 'i-lucide-loader-circle'"
                 class="size-5 shrink-0"
-                :class="restarting ? 'text-success' : 'animate-spin text-primary'"
+                :class="restarting || ready ? 'text-success' : 'animate-spin text-primary'"
               />
               Downloading version {{ updatingTo }}
             </div>
             <div
               class="flex items-center gap-2"
-              :class="{ 'text-dimmed': !restarting }"
+              :class="{ 'text-dimmed': !restarting && !ready }"
             >
               <UIcon
-                :name="restarting ? 'i-lucide-loader-circle' : 'i-lucide-circle'"
+                :name="ready ? 'i-lucide-circle-check' : restarting ? 'i-lucide-loader-circle' : 'i-lucide-circle'"
                 class="size-5 shrink-0"
-                :class="{ 'animate-spin text-primary': restarting }"
+                :class="ready ? 'text-success' : { 'animate-spin text-primary': restarting }"
               />
               Restarting Harblet
             </div>
