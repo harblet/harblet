@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/harblet/harblet/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### Features
+
+* add CPU and memory limits per instance ([930f91d](https://github.com/harblet/harblet/commit/930f91d9912da5d5078b68feb0be66d3b365b737))
+
+
+### Bug Fixes
+
+* keep update progress from resetting while the page reloads ([c341314](https://github.com/harblet/harblet/commit/c341314d24e8484d41d061f93e935a9cdcfb61d1))
+
 ## [0.8.0](https://github.com/harblet/harblet/compare/v0.7.0...v0.8.0) (2026-12-07)
 
 
