@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 :root {
   --chart-series-1: var(--color-blue-500, oklch(62.3% 0.214 259.815));
   --chart-series-2: var(--color-orange-500, oklch(70.5% 0.213 47.604));
@@ -13,6 +18,10 @@
 }
 
 .dark {
+  --ui-bg: var(--ui-color-neutral-950);
+  --ui-bg-muted: var(--ui-color-neutral-900);
+  --ui-bg-elevated: var(--ui-color-neutral-900);
+  --ui-bg-accented: var(--ui-color-neutral-800);
   --chart-series-4: var(--color-lime-600, oklch(64.8% 0.2 131.684));
   --chart-series-6: var(--color-emerald-600, oklch(59.6% 0.145 163.225));
   --chart-series-8: var(--color-cyan-600, oklch(60.9% 0.126 221.723));

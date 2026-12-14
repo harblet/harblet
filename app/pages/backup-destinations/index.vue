@@ -45,69 +45,63 @@ const columns: TableColumn<Destination>[] = [
 </script>
 
 <template>
-  <UDashboardPanel id="backup-destinations">
-    <template #header>
-      <UDashboardNavbar title="Backup destinations">
-        <template #right>
-          <UButton
-            label="Add destination"
-            icon="i-lucide-plus"
-            @click="addDestination"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
-    <template #body>
-      <UTable
-        v-if="destinations?.length"
-        :data="destinations"
-        :columns="columns"
-      >
-        <template #bucket-cell="{ row }">
-          <span class="font-mono">{{ row.original.config.bucket }}{{ row.original.config.prefix ? `/${row.original.config.prefix}` : '' }}</span>
-        </template>
-
-        <template #storage-cell="{ row }">
-          <span
-            v-if="row.original.config.endpoint"
-            class="font-mono"
-          >{{ row.original.config.endpoint }}</span>
-          <template v-else>
-            Amazon S3 ({{ row.original.config.region }})
-          </template>
-        </template>
-
-        <template #databaseCount-cell="{ row }">
-          {{ databaseCount(row.original.databaseCount) }}
-        </template>
-
-        <template #createdAt-cell="{ row }">
-          <NuxtTime
-            :datetime="row.original.createdAt"
-            locale="en-US"
-            date-style="medium"
-          />
-        </template>
-
-        <template #actions-cell="{ row }">
-          <UButton
-            icon="i-lucide-trash-2"
-            color="error"
-            variant="ghost"
-            aria-label="Remove destination"
-            @click="deleteDestination(row.original)"
-          />
-        </template>
-      </UTable>
-
-      <UEmpty
-        v-else
-        icon="i-lucide-database-backup"
-        title="No backup destinations yet"
-        description="Databases back up to a destination. Add a bucket from Amazon S3 or any S3-compatible storage."
-        :actions="[{ label: 'Add destination', icon: 'i-lucide-plus', onClick: addDestination }]"
+  <PageFrame title="Backup destinations">
+    <template #action>
+      <UButton
+        label="Add destination"
+        icon="i-lucide-plus"
+        @click="addDestination"
       />
     </template>
-  </UDashboardPanel>
+
+    <UTable
+      v-if="destinations?.length"
+      :data="destinations"
+      :columns="columns"
+    >
+      <template #bucket-cell="{ row }">
+        <span class="font-mono">{{ row.original.config.bucket }}{{ row.original.config.prefix ? `/${row.original.config.prefix}` : '' }}</span>
+      </template>
+
+      <template #storage-cell="{ row }">
+        <span
+          v-if="row.original.config.endpoint"
+          class="font-mono"
+        >{{ row.original.config.endpoint }}</span>
+        <template v-else>
+          Amazon S3 ({{ row.original.config.region }})
+        </template>
+      </template>
+
+      <template #databaseCount-cell="{ row }">
+        {{ databaseCount(row.original.databaseCount) }}
+      </template>
+
+      <template #createdAt-cell="{ row }">
+        <NuxtTime
+          :datetime="row.original.createdAt"
+          locale="en-US"
+          date-style="medium"
+        />
+      </template>
+
+      <template #actions-cell="{ row }">
+        <UButton
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="ghost"
+          aria-label="Remove destination"
+          @click="deleteDestination(row.original)"
+        />
+      </template>
+    </UTable>
+
+    <UEmpty
+      v-else
+      icon="i-lucide-database-backup"
+      title="No backup destinations yet"
+      description="Databases back up to a destination. Add a bucket from Amazon S3 or any S3-compatible storage."
+      :actions="[{ label: 'Add destination', icon: 'i-lucide-plus', onClick: addDestination }]"
+    />
+  </PageFrame>
 </template>

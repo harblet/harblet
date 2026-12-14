@@ -55,83 +55,77 @@ const columns: TableColumn<Certificate>[] = [
 </script>
 
 <template>
-  <UDashboardPanel id="certificates">
-    <template #header>
-      <UDashboardNavbar title="Certificates">
-        <template #right>
-          <UButton
-            label="Upload certificate"
-            icon="i-lucide-upload"
-            @click="uploadCertificate"
-          />
-        </template>
-      </UDashboardNavbar>
+  <PageFrame title="Certificates">
+    <template #action>
+      <UButton
+        label="Upload certificate"
+        icon="i-lucide-upload"
+        @click="uploadCertificate"
+      />
     </template>
 
-    <template #body>
-      <UTable
-        v-if="certificates?.length"
-        :data="certificates"
-        :columns="columns"
-      >
-        <template #hostnames-cell="{ row }">
-          <div class="flex flex-wrap gap-1">
-            <UBadge
-              v-for="hostname in row.original.hostnames"
-              :key="hostname"
-              :label="hostname"
-              color="neutral"
-              variant="outline"
-              class="font-mono"
-            />
-          </div>
-        </template>
+    <UTable
+      v-if="certificates?.length"
+      :data="certificates"
+      :columns="columns"
+    >
+      <template #hostnames-cell="{ row }">
+        <div class="flex flex-wrap gap-1">
+          <UBadge
+            v-for="hostname in row.original.hostnames"
+            :key="hostname"
+            :label="hostname"
+            color="neutral"
+            variant="outline"
+            class="font-mono"
+          />
+        </div>
+      </template>
 
-        <template #domainCount-cell="{ row }">
-          {{ domainCount(row.original.domainCount) }}
-        </template>
+      <template #domainCount-cell="{ row }">
+        {{ domainCount(row.original.domainCount) }}
+      </template>
 
-        <template #expiresAt-cell="{ row }">
-          <div class="flex items-center gap-2">
-            <NuxtTime
-              :datetime="row.original.expiresAt"
-              locale="en-US"
-              date-style="medium"
-            />
-            <UBadge
-              v-if="expiryBadge(row.original.expiresAt)"
-              v-bind="expiryBadge(row.original.expiresAt)"
-              variant="subtle"
-            />
-          </div>
-        </template>
-
-        <template #createdAt-cell="{ row }">
+      <template #expiresAt-cell="{ row }">
+        <div class="flex items-center gap-2">
           <NuxtTime
-            :datetime="row.original.createdAt"
+            :datetime="row.original.expiresAt"
             locale="en-US"
             date-style="medium"
           />
-        </template>
-
-        <template #actions-cell="{ row }">
-          <UButton
-            icon="i-lucide-trash-2"
-            color="error"
-            variant="ghost"
-            aria-label="Delete certificate"
-            @click="deleteCertificate(row.original)"
+          <UBadge
+            v-if="expiryBadge(row.original.expiresAt)"
+            v-bind="expiryBadge(row.original.expiresAt)"
+            variant="subtle"
           />
-        </template>
-      </UTable>
+        </div>
+      </template>
 
-      <UEmpty
-        v-else
-        icon="i-lucide-shield-check"
-        title="No certificates yet"
-        description="A domain needs a certificate before a service can use it. Upload the certificate for your domain, or a wildcard certificate for several."
-        :actions="[{ label: 'Upload certificate', icon: 'i-lucide-upload', onClick: uploadCertificate }]"
-      />
-    </template>
-  </UDashboardPanel>
+      <template #createdAt-cell="{ row }">
+        <NuxtTime
+          :datetime="row.original.createdAt"
+          locale="en-US"
+          date-style="medium"
+        />
+      </template>
+
+      <template #actions-cell="{ row }">
+        <UButton
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="ghost"
+          aria-label="Delete certificate"
+          @click="deleteCertificate(row.original)"
+        />
+      </template>
+    </UTable>
+
+    <UEmpty
+      v-else
+      icon="i-lucide-shield-check"
+      title="No certificates yet"
+      description="A domain needs a certificate before a service can use it. Upload the certificate for your domain, or a wildcard certificate for several."
+      :actions="[{ label: 'Upload certificate', icon: 'i-lucide-upload', onClick: uploadCertificate }]"
+    />
+  </PageFrame>
 </template>

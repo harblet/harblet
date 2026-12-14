@@ -49,105 +49,99 @@ async function changePassword(event: FormSubmitEvent<z.output<typeof passwordSch
 </script>
 
 <template>
-  <UDashboardPanel id="account">
-    <template #header>
-      <UDashboardNavbar title="Account" />
-    </template>
-
-    <template #body>
-      <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
-        <UForm
-          ref="profileForm"
-          :schema="accountSchema"
-          :state="profile"
-          class="flex flex-col gap-4"
-          @submit="saveProfile"
+  <PageFrame title="Account">
+    <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
+      <UForm
+        ref="profileForm"
+        :schema="accountSchema"
+        :state="profile"
+        class="flex flex-col gap-4"
+        @submit="saveProfile"
+      >
+        <UPageCard
+          title="Profile"
+          description="Your team sees your name, for example next to your deployments."
+          variant="naked"
+          orientation="horizontal"
         >
-          <UPageCard
-            title="Profile"
-            description="Your team sees your name, for example next to your deployments."
-            variant="naked"
-            orientation="horizontal"
+          <UButton
+            type="submit"
+            label="Save"
+            :loading="savingProfile"
+            class="w-fit lg:ms-auto"
+          />
+        </UPageCard>
+
+        <UPageCard variant="subtle">
+          <UFormField
+            label="Name"
+            name="name"
           >
-            <UButton
-              type="submit"
-              label="Save"
-              :loading="savingProfile"
-              class="w-fit lg:ms-auto"
+            <UInput
+              v-model="profile.name"
+              autocomplete="name"
+              class="w-full"
             />
-          </UPageCard>
+          </UFormField>
 
-          <UPageCard variant="subtle">
-            <UFormField
-              label="Name"
-              name="name"
-            >
-              <UInput
-                v-model="profile.name"
-                autocomplete="name"
-                class="w-full"
-              />
-            </UFormField>
+          <UFormField label="Email">
+            <UInput
+              :model-value="user?.email"
+              disabled
+              class="w-full"
+            />
+          </UFormField>
+        </UPageCard>
+      </UForm>
 
-            <UFormField label="Email">
-              <UInput
-                :model-value="user?.email"
-                disabled
-                class="w-full"
-              />
-            </UFormField>
-          </UPageCard>
-        </UForm>
-
-        <UForm
-          ref="passwordForm"
-          :schema="passwordSchema"
-          :state="password"
-          class="flex flex-col gap-4"
-          @submit="changePassword"
+      <UForm
+        ref="passwordForm"
+        :schema="passwordSchema"
+        :state="password"
+        class="flex flex-col gap-4"
+        @submit="changePassword"
+      >
+        <UPageCard
+          title="Password"
+          description="Changing your password logs you out on your other devices."
+          variant="naked"
+          orientation="horizontal"
         >
-          <UPageCard
-            title="Password"
-            description="Changing your password logs you out on your other devices."
-            variant="naked"
-            orientation="horizontal"
+          <UButton
+            type="submit"
+            label="Change password"
+            :loading="changingPassword"
+            class="w-fit lg:ms-auto"
+          />
+        </UPageCard>
+
+        <UPageCard variant="subtle">
+          <UFormField
+            label="Current password"
+            name="currentPassword"
           >
-            <UButton
-              type="submit"
-              label="Change password"
-              :loading="changingPassword"
-              class="w-fit lg:ms-auto"
+            <UInput
+              v-model="password.currentPassword"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
             />
-          </UPageCard>
+          </UFormField>
 
-          <UPageCard variant="subtle">
-            <UFormField
-              label="Current password"
-              name="currentPassword"
-            >
-              <UInput
-                v-model="password.currentPassword"
-                type="password"
-                autocomplete="current-password"
-                class="w-full"
-              />
-            </UFormField>
-
-            <UFormField
-              label="New password"
-              name="newPassword"
-            >
-              <UInput
-                v-model="password.newPassword"
-                type="password"
-                placeholder="At least 8 characters"
-                autocomplete="new-password"
-                class="w-full"
-              />
-            </UFormField>
-          </UPageCard>
-        </UForm>
-      </div>
-    </template>
-  </UDashboardPanel>
+          <UFormField
+            label="New password"
+            name="newPassword"
+          >
+            <UInput
+              v-model="password.newPassword"
+              type="password"
+              placeholder="At least 8 characters"
+              autocomplete="new-password"
+              class="w-full"
+            />
+          </UFormField>
+        </UPageCard>
+      </UForm>
+    </div>
+  </PageFrame>
 </template>

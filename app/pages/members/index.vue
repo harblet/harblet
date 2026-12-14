@@ -55,74 +55,68 @@ const columns: TableColumn<Member>[] = [
 </script>
 
 <template>
-  <UDashboardPanel id="members">
-    <template #header>
-      <UDashboardNavbar title="Members">
-        <template #right>
-          <UButton
-            label="Invite member"
-            icon="i-lucide-user-round-plus"
-            @click="invitationModal.open()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <PageFrame title="Members">
+    <template #action>
+      <UButton
+        label="Invite member"
+        icon="i-lucide-user-round-plus"
+        @click="invitationModal.open()"
+      />
     </template>
 
-    <template #body>
-      <UTable
-        :data="members ?? []"
-        :columns="columns"
-      >
-        <template #name-cell="{ row }">
-          <UUser
-            :description="row.original.email"
-            :avatar="{ src: row.original.image ?? undefined, alt: row.original.name }"
-          >
-            <template #name>
-              {{ row.original.name }}
-              <UBadge
-                v-if="row.original.id === user?.id"
-                label="You"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                class="ms-1"
-              />
-            </template>
-          </UUser>
-        </template>
-
-        <template #role-cell="{ row }">
-          <UBadge
-            :label="row.original.role === 'admin' ? 'Admin' : 'Member'"
-            :color="row.original.role === 'admin' ? 'primary' : 'neutral'"
-            variant="subtle"
-          />
-        </template>
-
-        <template #createdAt-cell="{ row }">
-          <NuxtTime
-            :datetime="row.original.createdAt"
-            locale="en-US"
-            date-style="medium"
-          />
-        </template>
-
-        <template #actions-cell="{ row }">
-          <UDropdownMenu
-            v-if="row.original.id !== user?.id"
-            :items="actions(row.original)"
-            :content="{ align: 'end' }"
-          >
-            <UButton
-              icon="i-lucide-ellipsis-vertical"
+    <UTable
+      :data="members ?? []"
+      :columns="columns"
+    >
+      <template #name-cell="{ row }">
+        <UUser
+          :description="row.original.email"
+          :avatar="{ src: row.original.image ?? undefined, alt: row.original.name }"
+        >
+          <template #name>
+            {{ row.original.name }}
+            <UBadge
+              v-if="row.original.id === user?.id"
+              label="You"
               color="neutral"
-              variant="ghost"
-              aria-label="Member actions"
+              variant="outline"
+              size="sm"
+              class="ms-1"
             />
-          </UDropdownMenu>
-        </template>
-      </UTable>
-    </template>
-  </UDashboardPanel>
+          </template>
+        </UUser>
+      </template>
+
+      <template #role-cell="{ row }">
+        <UBadge
+          :label="row.original.role === 'admin' ? 'Admin' : 'Member'"
+          :color="row.original.role === 'admin' ? 'primary' : 'neutral'"
+          variant="subtle"
+        />
+      </template>
+
+      <template #createdAt-cell="{ row }">
+        <NuxtTime
+          :datetime="row.original.createdAt"
+          locale="en-US"
+          date-style="medium"
+        />
+      </template>
+
+      <template #actions-cell="{ row }">
+        <UDropdownMenu
+          v-if="row.original.id !== user?.id"
+          :items="actions(row.original)"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            icon="i-lucide-ellipsis-vertical"
+            color="neutral"
+            variant="ghost"
+            aria-label="Member actions"
+          />
+        </UDropdownMenu>
+      </template>
+    </UTable>
+  </PageFrame>
 </template>

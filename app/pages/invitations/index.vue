@@ -62,75 +62,69 @@ const columns: TableColumn<Invitation>[] = [
 </script>
 
 <template>
-  <UDashboardPanel id="invitations">
-    <template #header>
-      <UDashboardNavbar title="Invitations">
-        <template #right>
-          <UButton
-            label="Invite member"
-            icon="i-lucide-user-round-plus"
-            @click="invite"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
-    <template #body>
-      <UTable
-        v-if="invitations?.length"
-        :data="invitations"
-        :columns="columns"
-      >
-        <template #role-cell="{ row }">
-          <UBadge
-            :label="row.original.role === 'admin' ? 'Admin' : 'Member'"
-            :color="row.original.role === 'admin' ? 'primary' : 'neutral'"
-            variant="subtle"
-          />
-        </template>
-
-        <template #inviter-cell="{ row }">
-          {{ row.original.inviter.name }}
-        </template>
-
-        <template #expiresAt-cell="{ row }">
-          <div class="flex items-center gap-2">
-            <NuxtTime
-              :datetime="row.original.expiresAt"
-              locale="en-US"
-              date-style="medium"
-            />
-            <UBadge
-              v-if="isExpired(row.original)"
-              label="Expired"
-              color="error"
-              variant="subtle"
-            />
-          </div>
-        </template>
-
-        <template #actions-cell="{ row }">
-          <UDropdownMenu
-            :items="actions(row.original)"
-            :content="{ align: 'end' }"
-          >
-            <UButton
-              icon="i-lucide-ellipsis-vertical"
-              color="neutral"
-              variant="ghost"
-              aria-label="Invitation actions"
-            />
-          </UDropdownMenu>
-        </template>
-      </UTable>
-
-      <UEmpty
-        v-else
+  <PageFrame title="Invitations">
+    <template #action>
+      <UButton
+        label="Invite member"
         icon="i-lucide-user-round-plus"
-        title="No open invitations"
-        description="Invite colleagues to deploy and manage projects with you. They get a link to create their account."
-        :actions="[{ label: 'Invite member', icon: 'i-lucide-user-round-plus', onClick: invite }]"
+        @click="invite"
       />
     </template>
-  </UDashboardPanel>
+
+    <UTable
+      v-if="invitations?.length"
+      :data="invitations"
+      :columns="columns"
+    >
+      <template #role-cell="{ row }">
+        <UBadge
+          :label="row.original.role === 'admin' ? 'Admin' : 'Member'"
+          :color="row.original.role === 'admin' ? 'primary' : 'neutral'"
+          variant="subtle"
+        />
+      </template>
+
+      <template #inviter-cell="{ row }">
+        {{ row.original.inviter.name }}
+      </template>
+
+      <template #expiresAt-cell="{ row }">
+        <div class="flex items-center gap-2">
+          <NuxtTime
+            :datetime="row.original.expiresAt"
+            locale="en-US"
+            date-style="medium"
+          />
+          <UBadge
+            v-if="isExpired(row.original)"
+            label="Expired"
+            color="error"
+            variant="subtle"
+          />
+        </div>
+      </template>
+
+      <template #actions-cell="{ row }">
+        <UDropdownMenu
+          :items="actions(row.original)"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            icon="i-lucide-ellipsis-vertical"
+            color="neutral"
+            variant="ghost"
+            aria-label="Invitation actions"
+          />
+        </UDropdownMenu>
+      </template>
+    </UTable>
+
+    <UEmpty
+      v-else
+      icon="i-lucide-user-round-plus"
+      title="No open invitations"
+      description="Invite colleagues to deploy and manage projects with you. They get a link to create their account."
+      :actions="[{ label: 'Invite member', icon: 'i-lucide-user-round-plus', onClick: invite }]"
+    />
+  </PageFrame>
 </template>

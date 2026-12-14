@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { BreadcrumbItem, NavigationMenuItem } from '@nuxt/ui'
 import { isDatabase } from '#shared/schemas/service'
 
 const router = useRouter()
@@ -18,24 +17,24 @@ useHead({ title: () => service.value?.name })
 
 const base = computed(() => `/projects/${projectId.value}/services/${id.value}`)
 
-const breadcrumb = computed<BreadcrumbItem[]>(() => [
-  { label: service.value?.project.name, to: `/projects/${projectId.value}` },
-  { label: service.value?.name }
+const path = computed(() => [
+  { label: 'Projects', to: '/projects' },
+  { label: service.value?.project.name, to: `/projects/${projectId.value}` }
 ])
 
-const links = computed<NavigationMenuItem[]>(() => [
-  { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: base.value, exact: true },
-  { label: 'Deployments', icon: 'i-lucide-history', to: `${base.value}/deployments` },
-  { label: 'Logs', icon: 'i-lucide-logs', to: `${base.value}/logs` },
-  { label: 'Metrics', icon: 'i-lucide-chart-line', to: `${base.value}/metrics` },
+const tabs = computed(() => [
+  { label: 'Overview', to: base.value, exact: true },
+  { label: 'Deployments', to: `${base.value}/deployments` },
+  { label: 'Logs', to: `${base.value}/logs` },
+  { label: 'Metrics', to: `${base.value}/metrics` },
   ...(service.value && isDatabase(service.value.type)
-    ? [{ label: 'Backups', icon: 'i-lucide-database-backup', to: `${base.value}/backups` }]
+    ? [{ label: 'Backups', to: `${base.value}/backups` }]
     : [
-        { label: 'Environment variables', icon: 'i-lucide-braces', to: `${base.value}/variables` },
-        { label: 'Domains', icon: 'i-lucide-globe', to: `${base.value}/domains` },
-        { label: 'Volumes', icon: 'i-lucide-hard-drive', to: `${base.value}/volumes` }
+        { label: 'Environment variables', to: `${base.value}/variables` },
+        { label: 'Domains', to: `${base.value}/domains` },
+        { label: 'Volumes', to: `${base.value}/volumes` }
       ]),
-  { label: 'Settings', icon: 'i-lucide-settings', to: `${base.value}/settings` }
+  { label: 'Settings', to: `${base.value}/settings` }
 ])
 
 const toast = useToast()
@@ -55,34 +54,20 @@ async function onDeploy() {
 </script>
 
 <template>
-  <UDashboardPanel id="service">
-    <template #header>
-      <UDashboardNavbar>
-        <template #left>
-          <UBreadcrumb :items="breadcrumb" />
-        </template>
-
-        <template #right>
-          <UButton
-            label="Deploy"
-            icon="i-lucide-cloud-upload"
-            :loading="loading"
-            @click="onDeploy"
-          />
-        </template>
-      </UDashboardNavbar>
-
-      <UDashboardToolbar>
-        <UNavigationMenu
-          :items="links"
-          highlight
-          class="-mx-1 flex-1"
-        />
-      </UDashboardToolbar>
+  <PageFrame
+    :title="service?.name"
+    :path="path"
+    :tabs="tabs"
+  >
+    <template #action>
+      <UButton
+        label="Deploy"
+        icon="i-lucide-cloud-upload"
+        :loading="loading"
+        @click="onDeploy"
+      />
     </template>
 
-    <template #body>
-      <NuxtPage />
-    </template>
-  </UDashboardPanel>
+    <NuxtPage />
+  </PageFrame>
 </template>

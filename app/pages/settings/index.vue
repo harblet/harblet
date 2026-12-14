@@ -74,152 +74,146 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
 </script>
 
 <template>
-  <UDashboardPanel id="settings">
-    <template #header>
-      <UDashboardNavbar title="Settings" />
-    </template>
-
-    <template #body>
-      <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
-        <UForm
-          ref="form"
-          :schema="domainSchema"
-          :state="state"
-          class="flex flex-col gap-4"
-          @submit="onSubmit"
-        >
-          <UPageCard
-            title="Domain"
-            :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at ${dns?.address ?? 'this server'} with a DNS A record and upload its certificate under SSL Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
-            variant="naked"
-            orientation="horizontal"
-          >
-            <UButton
-              type="submit"
-              label="Save"
-              :loading="loading"
-              :disabled="!!movedTo"
-              class="w-fit lg:ms-auto"
-            />
-          </UPageCard>
-
-          <UAlert
-            v-if="movedTo"
-            color="success"
-            variant="subtle"
-            icon="i-lucide-circle-check"
-            :title="`Harblet is moving to ${movedTo}`"
-            description="It restarts now and is ready in a few seconds."
-            :actions="[{ label: `Open ${movedTo}`, to: movedTo }]"
-          />
-
-          <UPageCard
-            v-else
-            variant="subtle"
-          >
-            <UFormField
-              label="Domain"
-              name="hostname"
-            >
-              <UInput
-                v-model="state.hostname"
-                placeholder="harblet.example.com"
-                class="w-full"
-              />
-            </UFormField>
-          </UPageCard>
-        </UForm>
-
+  <PageFrame title="Settings">
+    <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
+      <UForm
+        ref="form"
+        :schema="domainSchema"
+        :state="state"
+        class="flex flex-col gap-4"
+        @submit="onSubmit"
+      >
         <UPageCard
-          title="Updates"
-          description="Updating restarts Harblet for a few seconds. Your services keep running."
+          title="Domain"
+          :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at ${dns?.address ?? 'this server'} with a DNS A record and upload its certificate under SSL Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
           variant="naked"
           orientation="horizontal"
         >
           <UButton
-            v-if="update?.available"
-            :label="`Update to ${update.latest?.version}`"
-            :loading="startingUpdate || !!updatingTo"
+            type="submit"
+            label="Save"
+            :loading="loading"
+            :disabled="!!movedTo"
             class="w-fit lg:ms-auto"
-            @click="startUpdate"
           />
         </UPageCard>
 
         <UAlert
-          v-if="update?.update?.error"
-          color="error"
+          v-if="movedTo"
+          color="success"
           variant="subtle"
-          icon="i-lucide-circle-alert"
-          :title="`Updating to ${update.update.version} failed`"
-          :description="update.update.error"
+          icon="i-lucide-circle-check"
+          :title="`Harblet is moving to ${movedTo}`"
+          description="It restarts now and is ready in a few seconds."
+          :actions="[{ label: `Open ${movedTo}`, to: movedTo }]"
         />
 
         <UPageCard
-          v-if="update"
-          :title="`Harblet ${update.version}`"
-          :description="!update.latest ? 'Checking for a newer version failed. Harblet asks api.github.com for it.' : update.available ? `Version ${update.latest.version} is available.` : 'This is the newest version.'"
-          variant="subtle"
-          orientation="horizontal"
-        >
-          <UButton
-            v-if="update.available"
-            label="Release notes"
-            :to="update.latest?.url"
-            target="_blank"
-            color="neutral"
-            variant="outline"
-            trailing-icon="i-lucide-arrow-up-right"
-            class="w-fit lg:ms-auto"
-          />
-        </UPageCard>
-      </div>
-
-      <UModal
-        :open="!!updatingTo"
-        :title="update?.update?.error ? `Updating to ${updatingTo} failed` : `Updating Harblet to ${updatingTo}`"
-        :description="update?.update?.error ?? 'Your services keep running. This page reloads when it\'s ready.'"
-        :dismissible="false"
-        :close="false"
-      >
-        <template
-          v-if="!update?.update?.error"
-          #body
-        >
-          <div class="flex flex-col gap-3 text-sm">
-            <div class="flex items-center gap-2">
-              <UIcon
-                :name="restarting || ready ? 'i-lucide-circle-check' : 'i-lucide-loader-circle'"
-                class="size-5 shrink-0"
-                :class="restarting || ready ? 'text-success' : 'animate-spin text-primary'"
-              />
-              Downloading version {{ updatingTo }}
-            </div>
-            <div
-              class="flex items-center gap-2"
-              :class="{ 'text-dimmed': !restarting && !ready }"
-            >
-              <UIcon
-                :name="ready ? 'i-lucide-circle-check' : restarting ? 'i-lucide-loader-circle' : 'i-lucide-circle'"
-                class="size-5 shrink-0"
-                :class="ready ? 'text-success' : { 'animate-spin text-primary': restarting }"
-              />
-              Restarting Harblet
-            </div>
-          </div>
-        </template>
-
-        <template
           v-else
-          #footer
+          variant="subtle"
         >
-          <UButton
-            label="Close"
-            color="neutral"
-            variant="outline"
-            @click="updatingTo = undefined"
-          />
-        </template>
-      </UModal>
-    </template>
-  </UDashboardPanel>
+          <UFormField
+            label="Domain"
+            name="hostname"
+          >
+            <UInput
+              v-model="state.hostname"
+              placeholder="harblet.example.com"
+              class="w-full"
+            />
+          </UFormField>
+        </UPageCard>
+      </UForm>
+
+      <UPageCard
+        title="Updates"
+        description="Updating restarts Harblet for a few seconds. Your services keep running."
+        variant="naked"
+        orientation="horizontal"
+      >
+        <UButton
+          v-if="update?.available"
+          :label="`Update to ${update.latest?.version}`"
+          :loading="startingUpdate || !!updatingTo"
+          class="w-fit lg:ms-auto"
+          @click="startUpdate"
+        />
+      </UPageCard>
+
+      <UAlert
+        v-if="update?.update?.error"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="`Updating to ${update.update.version} failed`"
+        :description="update.update.error"
+      />
+
+      <UPageCard
+        v-if="update"
+        :title="`Harblet ${update.version}`"
+        :description="!update.latest ? 'Checking for a newer version failed. Harblet asks api.github.com for it.' : update.available ? `Version ${update.latest.version} is available.` : 'This is the newest version.'"
+        variant="subtle"
+        orientation="horizontal"
+      >
+        <UButton
+          v-if="update.available"
+          label="Release notes"
+          :to="update.latest?.url"
+          target="_blank"
+          color="neutral"
+          variant="outline"
+          trailing-icon="i-lucide-arrow-up-right"
+          class="w-fit lg:ms-auto"
+        />
+      </UPageCard>
+    </div>
+
+    <UModal
+      :open="!!updatingTo"
+      :title="update?.update?.error ? `Updating to ${updatingTo} failed` : `Updating Harblet to ${updatingTo}`"
+      :description="update?.update?.error ?? 'Your services keep running. This page reloads when it\'s ready.'"
+      :dismissible="false"
+      :close="false"
+    >
+      <template
+        v-if="!update?.update?.error"
+        #body
+      >
+        <div class="flex flex-col gap-3 text-sm">
+          <div class="flex items-center gap-2">
+            <UIcon
+              :name="restarting || ready ? 'i-lucide-circle-check' : 'i-lucide-loader-circle'"
+              class="size-5 shrink-0"
+              :class="restarting || ready ? 'text-success' : 'animate-spin text-primary'"
+            />
+            Downloading version {{ updatingTo }}
+          </div>
+          <div
+            class="flex items-center gap-2"
+            :class="{ 'text-dimmed': !restarting && !ready }"
+          >
+            <UIcon
+              :name="ready ? 'i-lucide-circle-check' : restarting ? 'i-lucide-loader-circle' : 'i-lucide-circle'"
+              class="size-5 shrink-0"
+              :class="ready ? 'text-success' : { 'animate-spin text-primary': restarting }"
+            />
+            Restarting Harblet
+          </div>
+        </div>
+      </template>
+
+      <template
+        v-else
+        #footer
+      >
+        <UButton
+          label="Close"
+          color="neutral"
+          variant="outline"
+          @click="updatingTo = undefined"
+        />
+      </template>
+    </UModal>
+  </PageFrame>
 </template>

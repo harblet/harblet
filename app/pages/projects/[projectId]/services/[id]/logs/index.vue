@@ -2,6 +2,8 @@
 import type { BadgeProps } from '@nuxt/ui'
 import type { LogInstance } from '#shared/types/logs'
 
+definePageMeta({ fill: true })
+
 interface Segment {
   key: number
   instance: LogInstance
