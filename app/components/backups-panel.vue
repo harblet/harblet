@@ -112,7 +112,7 @@ const columns: TableColumn<Backup>[] = [
     icon="i-lucide-database-backup"
     title="No backup destination yet"
     :description="user?.role === 'admin' ? 'Add a destination first, then choose it here.' : 'Ask an admin to add a backup destination, then choose it here.'"
-    :actions="user?.role === 'admin' ? [{ label: 'Add destination', icon: 'i-lucide-plus', to: '/backup-destinations' }] : []"
+    :actions="user?.role === 'admin' && api !== '/api/settings' ? [{ label: 'Add destination', icon: 'i-lucide-plus', to: '/settings/backups' }] : []"
   />
 
   <template v-else>

@@ -75,7 +75,10 @@ const columns: TableColumn<Connection>[] = [
 </script>
 
 <template>
-  <PageFrame title="Git">
+  <PageFrame
+    title="Settings"
+    :tabs="settingsTabs"
+  >
     <template #action>
       <UDropdownMenu
         :items="items"

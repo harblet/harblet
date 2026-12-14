@@ -15,22 +15,9 @@ const items = computed<NavigationMenuItem[][]>(() => [
   ...(user.value?.role === 'admin'
     ? [
         [
-          { label: 'Infrastructure', type: 'label' },
           { label: 'Servers', icon: 'i-lucide-server', to: '/servers', active: router.currentRoute.value.path.startsWith('/servers') },
-          { label: 'Metrics', icon: 'i-lucide-chart-line', to: '/metrics' },
-          { label: 'SSL Certificates', icon: 'i-lucide-shield-check', to: '/certificates' },
-          { label: 'Backup destinations', icon: 'i-lucide-database-backup', to: '/backup-destinations' },
-        ],
-        [
-          { label: 'Team', type: 'label' },
           { label: 'Members', icon: 'i-lucide-users', to: '/members' },
-          { label: 'Invitations', icon: 'i-lucide-user-round-plus', to: '/invitations' },
-        ],
-        [
-          { label: 'Settings', type: 'label' },
-          { label: 'General', icon: 'i-lucide-settings', to: '/settings', exact: true },
-          { label: 'Git', icon: 'i-lucide-git-branch', to: '/settings/git' },
-          { label: 'Backups', icon: 'i-lucide-archive', to: '/settings/backups' },
+          { label: 'Settings', icon: 'i-lucide-settings', to: '/settings', active: router.currentRoute.value.path.startsWith('/settings') }
         ]
       ] satisfies NavigationMenuItem[][]
     : [])
@@ -54,7 +41,7 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => [
     <UDashboardSidebar
       id="default"
       v-model:open="open"
-      :default-size="20"
+      :default-size="15"
       class="bg-elevated/25"
       :ui="{ footer: 'lg:border-t lg:border-default' }"
     >

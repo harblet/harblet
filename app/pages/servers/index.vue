@@ -58,7 +58,10 @@ const columns: TableColumn<Server>[] = [
 </script>
 
 <template>
-  <PageFrame title="Servers">
+  <PageFrame
+    title="Servers"
+    :tabs="serversTabs"
+  >
     <template #action>
       <UButton
         label="Add server"

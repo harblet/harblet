@@ -13,7 +13,7 @@ export async function checkDomain(hostname: string, admin: boolean, field: strin
   }
   if (!matchCertificate(await db.query.certificates.findMany({ columns: { hostnames: true, expiresAt: true } }), hostname)) {
     throw domainError(field, admin
-      ? 'Upload a certificate for this domain under SSL Certificates first.'
+      ? 'Upload a certificate for this domain under Settings → Certificates first.'
       : 'Ask an admin to upload a certificate for this domain first.')
   }
 }

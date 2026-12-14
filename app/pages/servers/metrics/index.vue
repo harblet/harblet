@@ -11,7 +11,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageFrame title="Metrics">
+  <PageFrame
+    title="Servers"
+    :tabs="serversTabs"
+  >
     <template #action>
       <UTabs
         v-model="range"

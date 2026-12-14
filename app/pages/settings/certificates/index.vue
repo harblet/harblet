@@ -55,7 +55,10 @@ const columns: TableColumn<Certificate>[] = [
 </script>
 
 <template>
-  <PageFrame title="Certificates">
+  <PageFrame
+    title="Settings"
+    :tabs="settingsTabs"
+  >
     <template #action>
       <UButton
         label="Upload certificate"

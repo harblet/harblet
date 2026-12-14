@@ -74,7 +74,10 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
 </script>
 
 <template>
-  <PageFrame title="Settings">
+  <PageFrame
+    title="Settings"
+    :tabs="settingsTabs"
+  >
     <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
       <UForm
         ref="form"
@@ -85,7 +88,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
       >
         <UPageCard
           title="Domain"
-          :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at ${dns?.address ?? 'this server'} with a DNS A record and upload its certificate under SSL Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
+          :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at ${dns?.address ?? 'this server'} with a DNS A record and upload its certificate under Settings → Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
           variant="naked"
           orientation="horizontal"
         >
