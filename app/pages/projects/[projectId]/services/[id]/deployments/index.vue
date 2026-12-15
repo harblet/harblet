@@ -237,7 +237,7 @@ const columns: TableColumn<Deployment>[] = [
   </UTable>
 
   <UEmpty
-    v-else
+    v-else-if="deployments"
     icon="i-lucide-history"
     title="No deployments yet"
     description="Click Deploy to start the first deployment."

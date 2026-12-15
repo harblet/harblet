@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Status } from '~/utils/status'
 import { backupSchedules } from '#shared/schemas/backup'
 import { databaseEngines, databaseUrl, isDatabase } from '#shared/schemas/service'
 
@@ -9,19 +8,17 @@ const id = computed(() => router.currentRoute.value.params.id as string)
 const base = computed(() => `/projects/${projectId.value}/services/${id.value}`)
 const { copy } = useCopy()
 const { data: service } = await useFetch(`/api/services/${id.value}`, { key: `service-${id.value}` })
-const { data: deployments, refresh: refreshDeployments } = await useFetch(`/api/services/${id.value}/deployments`, { key: `deployments-${id.value}` })
+const { data: deployments } = await useFetch(`/api/services/${id.value}/deployments`, { key: `deployments-${id.value}` })
 const database = computed(() => !!service.value && isDatabase(service.value.type))
 const web = computed(() => !!service.value && !database.value && !service.value.worker)
 const { data: domains } = await useFetch(`/api/services/${id.value}/domains`, { key: `domains-${id.value}`, immediate: web.value })
 const { data: backupSettings } = await useFetch(`/api/services/${id.value}/backup-settings`, { key: `backup-settings-/api/services/${id.value}`, immediate: database.value })
 const { data: backups, refresh: refreshBackups } = await useFetch(`/api/services/${id.value}/backups`, { key: `backups-/api/services/${id.value}`, immediate: database.value })
-const { data: instances, error: instancesError, refresh: refreshInstances } = useLazyFetch(`/api/services/${id.value}/instances`, { key: `instances-${id.value}`, server: false })
+const { data: instances, error: instancesError } = useLazyFetch(`/api/services/${id.value}/instances`, { key: `instances-${id.value}`, server: false })
 const { data: metrics, refresh: refreshMetrics } = useLazyFetch(`/api/services/${id.value}/metrics`, { key: `usage-${id.value}`, query: { range: '30m' }, server: false })
 
 onMounted(() => {
   const timer = setInterval(() => {
-    refreshDeployments({ dedupe: 'defer' })
-    refreshInstances({ dedupe: 'defer' })
     refreshMetrics({ dedupe: 'defer' })
     if (database.value) {
       refreshBackups({ dedupe: 'defer' })
@@ -35,19 +32,7 @@ const newest = computed(() => deployments.value?.[0])
 const live = computed(() => deployments.value?.find(deployment => deployment.status === 'succeeded'))
 const running = computed(() => instances.value?.filter(instance => instance.state === 'running').length ?? 0)
 
-const status = computed<Status | undefined>(() => {
-  if (newest.value && ['queued', 'building', 'deploying'].includes(newest.value.status)) {
-    return deploymentStatusBadge(newest.value.status)
-  }
-  if (!instances.value || !service.value) {
-    return
-  }
-  if (running.value >= service.value.instances) {
-    return { label: 'Running', color: 'success' }
-  }
-  const stopped = instances.value.find(instance => instance.state !== 'running')
-  return stopped ? instanceBadge(stopped) : { label: 'Not running', color: 'error' }
-})
+const status = computed(() => service.value && deployments.value && serviceStatus(service.value, deployments.value[0], instances.value))
 
 const internalAddress = computed(() => web.value && live.value?.port ? `${service.value!.hostname}:${live.value.port}` : undefined)
 

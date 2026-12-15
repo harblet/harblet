@@ -46,9 +46,12 @@ function active(tab: { to: string, exact?: boolean }) {
           </nav>
 
           <div class="flex items-center justify-between gap-4">
-            <h1 class="truncate text-2xl font-semibold tracking-tight text-highlighted">
-              {{ title }}
-            </h1>
+            <div class="flex min-w-0 items-center gap-3">
+              <h1 class="truncate text-2xl font-semibold tracking-tight text-highlighted">
+                {{ title }}
+              </h1>
+              <slot name="badge" />
+            </div>
 
             <div
               v-if="$slots.action"
@@ -56,6 +59,13 @@ function active(tab: { to: string, exact?: boolean }) {
             >
               <slot name="action" />
             </div>
+          </div>
+
+          <div
+            v-if="$slots.meta"
+            class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted"
+          >
+            <slot name="meta" />
           </div>
         </header>
 
