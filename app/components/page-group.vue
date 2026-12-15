@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{
-  title: string
+  title?: string
   description?: string
   docs?: string
   danger?: boolean
@@ -10,7 +10,10 @@ defineProps<{
 
 <template>
   <section>
-    <div class="mb-2.5 flex min-h-7 items-end justify-between gap-4 px-1">
+    <div
+      v-if="title"
+      class="mb-2.5 flex min-h-7 items-end justify-between gap-4 px-1"
+    >
       <div>
         <h2 class="text-sm font-medium text-highlighted">
           {{ title }}

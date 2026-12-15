@@ -18,6 +18,7 @@ const props = defineProps<{
   lines?: boolean
 }>()
 
+const leftMargin = 68
 const minute = 60_000
 const hour = 60 * minute
 const day = 24 * hour
@@ -41,7 +42,7 @@ const step = computed(() => Date.parse(props.samples[1]!.time) - Date.parse(prop
 const span = computed(() => props.samples.length * step.value)
 
 function ticks(width: number) {
-  const step = tickSteps.find(step => span.value / step <= (width - 50) / 56) ?? 10 * day
+  const step = tickSteps.find(step => span.value / step <= (width - leftMargin) / 56) ?? 10 * day
   const period = (time: string) => {
     const date = new Date(time)
     return Math.floor((date.getTime() - date.getTimezoneOffset() * minute) / step)
@@ -88,6 +89,7 @@ const definition = computed(() => {
     crosshair({ x: true, y: false })
   ]
   return defineChart(({ width }) => ({
+    margin: { left: leftMargin },
     marks,
     scales: {
       x: {
@@ -120,14 +122,13 @@ const definition = computed(() => {
 </script>
 
 <template>
-  <UPageCard
-    variant="subtle"
-    :title="title"
-    :ui="{ footer: 'w-full' }"
-  >
-    <template #description>
-      <div class="flex flex-wrap gap-x-4 gap-y-1">
-        <span
+  <div class="grid grid-cols-1 items-start gap-x-8 gap-y-3 p-4 text-sm lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div>
+      <h3 class="font-medium text-highlighted">
+        {{ title }}
+      </h3>
+      <div class="mt-1 flex flex-col gap-1 text-muted">
+        <div
           v-for="(item, index) in series"
           v-show="!item.muted"
           :key="item.key"
@@ -138,46 +139,44 @@ const definition = computed(() => {
               class="size-2 shrink-0 rounded-full"
               :style="markerStyle(colors[index], item.dashed)"
             />
-            {{ item.label }}
+            <span class="truncate">{{ item.label }}</span>
           </template>
-          <span class="text-highlighted">{{ item.text ?? '–' }}</span>
-        </span>
+          <span class="ms-auto shrink-0 ps-3 text-highlighted tabular-nums">{{ item.text ?? '–' }}</span>
+        </div>
       </div>
-    </template>
+    </div>
 
-    <template #footer>
-      <UChart
-        v-if="hasData"
-        :definition="definition"
-        :colors="colors"
-        :height="160"
-        :aria-label="title"
-      >
-        <template #tooltip="{ points }">
-          <p class="font-medium text-highlighted">
-            {{ (step < minute ? secondsFormat : tooltipFormat).format(new Date(points[0]!.datum.x)) }}
-          </p>
-          <div
-            v-for="point in sortPoints(points)"
-            :key="point.datum.category"
-            class="flex items-center gap-1.5 text-muted"
-          >
-            <span
-              class="size-2 shrink-0 rounded-full"
-              :style="markerStyle(point.color, seriesOf(point)?.dashed)"
-            />
-            <span>{{ seriesOf(point)?.label }}</span>
-            <span class="ms-auto ps-4 font-medium text-highlighted tabular-nums">{{ format(point.datum.raw!) }}</span>
-          </div>
-        </template>
-      </UChart>
+    <UChart
+      v-if="hasData"
+      :definition="definition"
+      :colors="colors"
+      :height="120"
+      :aria-label="title"
+    >
+      <template #tooltip="{ points }">
+        <p class="font-medium text-highlighted">
+          {{ (step < minute ? secondsFormat : tooltipFormat).format(new Date(points[0]!.datum.x)) }}
+        </p>
+        <div
+          v-for="point in sortPoints(points)"
+          :key="point.datum.category"
+          class="flex items-center gap-1.5 text-muted"
+        >
+          <span
+            class="size-2 shrink-0 rounded-full"
+            :style="markerStyle(point.color, seriesOf(point)?.dashed)"
+          />
+          <span>{{ seriesOf(point)?.label }}</span>
+          <span class="ms-auto ps-4 font-medium text-highlighted tabular-nums">{{ format(point.datum.raw!) }}</span>
+        </div>
+      </template>
+    </UChart>
 
-      <p
-        v-else
-        class="flex h-40 items-center justify-center text-sm text-muted"
-      >
-        No data in this range.
-      </p>
-    </template>
-  </UPageCard>
+    <p
+      v-else
+      class="flex h-30 items-center justify-center text-muted"
+    >
+      No data in this range.
+    </p>
+  </div>
 </template>

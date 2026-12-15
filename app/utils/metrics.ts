@@ -9,3 +9,7 @@ export function formatPercent(value: number) {
 export function formatRate(value?: number | null) {
   return typeof value === 'number' ? `${formatBytes(value)}/s` : undefined
 }
+
+export function metricLineStyle(index: number) {
+  return { color: `var(--chart-series-${index % 8 + 1})`, dashed: index % 16 >= 8 }
+}
