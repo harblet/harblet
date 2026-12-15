@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem } from '@nuxt/ui'
+import type { Status } from '~/utils/status'
 import { LazyGitConnectionsDeletionModal, LazyGithubConnectionsCreationModal, LazyGitlabConnectionsCreationModal, LazyGitlabConnectionsTokenModal } from '#components'
 
 useHead({ title: 'Git' })
@@ -49,28 +50,37 @@ async function removeConnection(connection: Connection) {
   }
 }
 
-function serviceCount(count: number) {
-  if (count === 0) {
-    return 'No services'
+function status(connection: Connection): Status | undefined {
+  if (connection.error) {
+    return { label: 'Unreachable', color: 'error' }
   }
-  return count === 1 ? '1 service' : `${count} services`
+  if (connection.provider === 'gitlab') {
+    if (!connection.token) {
+      return { label: 'Expired or revoked', color: 'error' }
+    }
+    return connection.token.expiresAt ? expiryStatus(connection.token.expiresAt) : undefined
+  }
+  if (!connection.installation) {
+    return { label: 'Not installed', color: 'warning' }
+  }
+  return connection.installation.suspended ? { label: 'Suspended', color: 'warning' } : undefined
 }
 
-function expiresSoon(expiresAt: string) {
-  return (new Date(expiresAt).getTime() - Date.now()) / 86_400_000 < 30
+function needsToken(connection: Connection) {
+  return connection.provider === 'gitlab' && (connection.token === null || !!(connection.token?.expiresAt && expiryStatus(connection.token.expiresAt)))
+}
+
+function actions(connection: Connection): DropdownMenuItem[] {
+  const remove: DropdownMenuItem = { label: 'Remove connection', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => removeConnection(connection) }
+  if (connection.provider === 'gitlab') {
+    return needsToken(connection) ? [remove] : [{ label: 'Replace token', icon: 'i-lucide-key-round', onSelect: () => replaceToken(connection) }, remove]
+  }
+  return connection.installation ? [{ label: 'Choose repositories', icon: 'i-lucide-list-checks', to: connection.installation.url }, remove] : [remove]
 }
 
 const items: DropdownMenuItem[] = [
   { label: 'GitHub', icon: 'i-lucide-github', onSelect: connectGitHub },
   { label: 'GitLab', icon: 'i-lucide-gitlab', onSelect: connectGitLab }
-]
-
-const columns: TableColumn<Connection>[] = [
-  { accessorKey: 'name', header: 'Connection' },
-  { accessorKey: 'owner', header: 'Account' },
-  { id: 'access', header: 'Access' },
-  { accessorKey: 'serviceCount', header: 'Used by' },
-  { id: 'actions', meta: { class: { th: 'w-px', td: 'w-px' } } }
 ]
 </script>
 
@@ -79,150 +89,92 @@ const columns: TableColumn<Connection>[] = [
     title="Settings"
     :tabs="settingsTabs"
   >
-    <template #action>
-      <UDropdownMenu
-        :items="items"
-        :content="{ align: 'end' }"
+    <PageGroup
+      v-if="connections?.length"
+      title="Git connections"
+    >
+      <template #action>
+        <UDropdownMenu
+          :items="items"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            label="Connect"
+            icon="i-lucide-plus"
+            color="neutral"
+            variant="outline"
+            size="sm"
+          />
+        </UDropdownMenu>
+      </template>
+
+      <PageListRow
+        v-for="connection in connections"
+        :key="connection.id"
+        :name="connection.name"
+        :to="connection.provider === 'gitlab' ? connection.url : connection.appUrl"
+        :icon="connection.provider === 'gitlab' ? 'i-lucide-gitlab' : 'i-lucide-github'"
+        :status="status(connection)"
+        :error="connection.error"
+        menu
+        :actions="actions(connection)"
       >
+        <span>{{ connection.owner }}</span>
+        <span>{{ usedBy(connection.serviceCount, 'service') }}</span>
+
+        <template #aside>
+          <template v-if="connection.provider === 'gitlab'">
+            <template v-if="connection.token?.expiresAt">
+              Expires <NuxtTime
+                :datetime="connection.token.expiresAt"
+                locale="en-US"
+                date-style="medium"
+                time-zone="UTC"
+              />
+            </template>
+            <template v-else-if="connection.token">
+              Doesn't expire
+            </template>
+          </template>
+          <template v-else-if="connection.installation && !connection.installation.suspended">
+            {{ connection.installation.repositorySelection === 'all' ? 'All repositories' : 'Selected repositories' }}
+          </template>
+        </template>
+
+        <template #button>
+          <UButton
+            v-if="needsToken(connection)"
+            label="Replace token"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            @click="replaceToken(connection)"
+          />
+          <UButton
+            v-else-if="connection.provider === 'github' && connection.installation === null"
+            label="Install"
+            :to="connection.installUrl"
+            color="neutral"
+            variant="outline"
+            size="sm"
+          />
+        </template>
+      </PageListRow>
+    </PageGroup>
+
+    <PageEmpty
+      v-else
+      icon="i-lucide-git-branch"
+      title="No Git connections yet"
+      description="Connect GitHub or GitLab to deploy private repositories."
+      docs="/docs/deploy/git-repositories"
+    >
+      <UDropdownMenu :items="items">
         <UButton
           label="Connect"
           icon="i-lucide-plus"
         />
       </UDropdownMenu>
-    </template>
-
-    <UTable
-      v-if="connections?.length"
-      :data="connections"
-      :columns="columns"
-    >
-      <template #name-cell="{ row }">
-        <div class="flex items-center gap-2">
-          <UIcon
-            :name="row.original.provider === 'gitlab' ? 'i-lucide-gitlab' : 'i-lucide-github'"
-            class="size-4 shrink-0 text-muted"
-          />
-          <ULink
-            :to="row.original.provider === 'gitlab' ? row.original.url : row.original.appUrl"
-            target="_blank"
-            class="font-mono"
-          >
-            {{ row.original.name }}
-          </ULink>
-        </div>
-      </template>
-
-      <template #access-cell="{ row }">
-        <UTooltip
-          v-if="row.original.error"
-          :text="row.original.error"
-        >
-          <UBadge
-            label="Unreachable"
-            color="error"
-            variant="subtle"
-          />
-        </UTooltip>
-        <template v-else-if="row.original.provider === 'gitlab'">
-          <UBadge
-            v-if="!row.original.token"
-            label="Expired or revoked"
-            color="error"
-            variant="subtle"
-          />
-          <div
-            v-else-if="row.original.token.expiresAt"
-            class="flex items-center gap-2"
-          >
-            <span>
-              Expires
-              <NuxtTime
-                :datetime="row.original.token.expiresAt"
-                locale="en-US"
-                date-style="medium"
-                time-zone="UTC"
-              />
-            </span>
-            <UBadge
-              v-if="expiresSoon(row.original.token.expiresAt)"
-              label="Expires soon"
-              color="warning"
-              variant="subtle"
-            />
-          </div>
-          <template v-else>
-            Doesn't expire
-          </template>
-        </template>
-        <UBadge
-          v-else-if="!row.original.installation"
-          label="Not installed"
-          color="warning"
-          variant="subtle"
-        />
-        <UBadge
-          v-else-if="row.original.installation.suspended"
-          label="Suspended"
-          color="warning"
-          variant="subtle"
-        />
-        <template v-else>
-          {{ row.original.installation.repositorySelection === 'all' ? 'All repositories' : 'Selected repositories' }}
-        </template>
-      </template>
-
-      <template #serviceCount-cell="{ row }">
-        {{ serviceCount(row.original.serviceCount) }}
-      </template>
-
-      <template #actions-cell="{ row }">
-        <div class="flex items-center justify-end gap-1">
-          <UButton
-            v-if="row.original.provider === 'gitlab'"
-            label="Replace token"
-            color="neutral"
-            :variant="row.original.token === null ? 'outline' : 'ghost'"
-            @click="replaceToken(row.original)"
-          />
-          <UButton
-            v-else-if="row.original.installation === null"
-            label="Install"
-            :to="row.original.installUrl"
-            color="neutral"
-            variant="outline"
-          />
-          <UButton
-            v-else-if="row.original.installation"
-            label="Choose repositories"
-            :to="row.original.installation.url"
-            color="neutral"
-            variant="ghost"
-          />
-          <UButton
-            icon="i-lucide-trash-2"
-            color="error"
-            variant="ghost"
-            aria-label="Remove connection"
-            @click="removeConnection(row.original)"
-          />
-        </div>
-      </template>
-    </UTable>
-
-    <UEmpty
-      v-else
-      icon="i-lucide-git-branch"
-      title="No Git connections yet"
-      description="Connect GitHub or GitLab to deploy private repositories. Public repositories work without a connection."
-    >
-      <template #actions>
-        <UDropdownMenu :items="items">
-          <UButton
-            label="Connect"
-            icon="i-lucide-plus"
-          />
-        </UDropdownMenu>
-      </template>
-    </UEmpty>
+    </PageEmpty>
   </PageFrame>
 </template>
