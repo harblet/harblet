@@ -5,10 +5,10 @@ const { data: service } = await useFetch(`/api/services/${id.value}`, { key: `se
 </script>
 
 <template>
-  <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
+  <div class="flex flex-col gap-6">
     <BackupsPanel
       :api="`/api/services/${id}`"
-      description="Harblet dumps the database and stores the file at the destination."
+      title="Backups"
       :type="service?.type"
     />
   </div>

@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import type { FormError, FormSubmitEvent, TableColumn } from '@nuxt/ui'
+import type { DropdownMenuItem, FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { z } from 'zod'
 import { backupSchedules, backupSettingsSchema, type BackupSchedule } from '#shared/schemas/backup'
 import { LazyBackupsDeletionModal, LazyBackupsRestoreModal } from '#components'
 
 const props = defineProps<{
   api: `/api/services/${string}` | '/api/settings'
-  description: string
+  title: string
+  description?: string
+  historyDescription?: string
+  historyDocs?: string
   type?: string
 }>()
+
+const emit = defineEmits<{ saved: [] }>()
 
 const toast = useToast()
 const overlay = useOverlay()
@@ -33,13 +38,19 @@ const state = reactive<{ destinationId?: string, schedule: BackupSchedule, reten
 const { loading: saving, withLoading: withSaving } = useLoading()
 const { loading: starting, withLoading: withStarting } = useLoading()
 
-watch(settings, (value) => {
-  Object.assign(state, {
-    destinationId: value?.destinationId ?? (value?.destinations.length === 1 ? value.destinations[0]!.id : undefined),
-    schedule: value?.schedule ?? 'off',
-    retention: value?.retention ?? 7
-  })
-}, { immediate: true })
+const saved = computed(() => ({
+  destinationId: settings.value?.destinationId ?? undefined,
+  schedule: settings.value?.schedule ?? 'off',
+  retention: settings.value?.retention ?? 7
+}))
+const changed = computed(() => state.destinationId !== saved.value.destinationId || state.schedule !== saved.value.schedule || state.retention !== saved.value.retention)
+
+function reset() {
+  Object.assign(state, saved.value)
+  form.value?.clear()
+}
+
+watch([() => saved.value.destinationId, () => saved.value.schedule, () => saved.value.retention], reset, { immediate: true })
 
 const restore = computed(() => restores.value?.[0])
 const running = computed(() => !!backups.value?.some(backup => backup.status === 'running') || restore.value?.status === 'running')
@@ -57,11 +68,15 @@ watch(running, (value, _, onCleanup) => {
 }, { immediate: true })
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof backupSettingsSchema>>) {
+  if (!changed.value) {
+    return
+  }
   try {
     await withSaving(async () => {
       await $fetch(`${props.api}/backup-settings`, { method: 'PUT', body: event.data })
       await refreshSettings()
     })
+    emit('saved')
     toast.add({ title: 'Backup settings saved', color: 'success' })
   } catch (e) {
     const data = (e as { data?: { message?: string, data?: { errors?: FormError[] } } }).data
@@ -96,49 +111,60 @@ async function restoreBackup(backup: Backup) {
   }
 }
 
-const columns: TableColumn<Backup>[] = [
-  { accessorKey: 'createdAt', header: 'Created' },
-  { id: 'user', header: 'Started by' },
-  { accessorKey: 'status', header: 'Status' },
-  { accessorKey: 'size', header: 'Size' },
-  { id: 'duration', header: 'Duration' },
-  { id: 'actions', meta: { class: { th: 'w-px', td: 'w-px' } } }
-]
+function actions(backup: Backup): DropdownMenuItem[] {
+  if (backup.status === 'running') {
+    return []
+  }
+  const remove: DropdownMenuItem = { label: 'Delete backup', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => deleteBackup(backup) }
+  if (backup.status === 'failed') {
+    return [remove]
+  }
+  const download: DropdownMenuItem = { label: 'Download backup', icon: 'i-lucide-download', to: `/api/backups/${backup.id}/download`, external: true }
+  return props.type
+    ? [{ label: 'Restore backup', icon: 'i-lucide-archive-restore', disabled: running.value, onSelect: () => restoreBackup(backup) }, download, remove]
+    : [download, remove]
+}
 </script>
 
 <template>
-  <UEmpty
-    v-if="!settings?.destinations.length"
+  <PageEmpty
+    v-if="type && !settings?.destinations.length"
     icon="i-lucide-database-backup"
     title="No backup destination yet"
     :description="user?.role === 'admin' ? 'Add a destination first, then choose it here.' : 'Ask an admin to add a backup destination, then choose it here.'"
-    :actions="user?.role === 'admin' && api !== '/api/settings' ? [{ label: 'Add destination', icon: 'i-lucide-plus', to: '/settings/backups' }] : []"
+  >
+    <template
+      v-if="user?.role === 'admin'"
+      #default
+    >
+      <UButton
+        label="Add destination"
+        icon="i-lucide-plus"
+        to="/settings/backups"
+      />
+    </template>
+  </PageEmpty>
+
+  <PageGroup
+    v-else-if="!settings?.destinations.length"
+    :title="title"
+    :description="description"
+    empty="Add a backup destination first."
   />
 
   <template v-else>
     <UForm
+      id="backup-settings"
       ref="form"
       :schema="backupSettingsSchema"
       :state="state"
-      class="flex flex-col gap-4"
       @submit="onSubmit"
     >
-      <UPageCard
-        title="Backups"
+      <PageGroup
+        :title="title"
         :description="description"
-        variant="naked"
-        orientation="horizontal"
       >
-        <UButton
-          type="submit"
-          label="Save"
-          :loading="saving"
-          class="w-fit lg:ms-auto"
-        />
-      </UPageCard>
-
-      <UPageCard variant="subtle">
-        <UFormField
+        <PageGroupRow
           label="Destination"
           name="destinationId"
         >
@@ -148,24 +174,22 @@ const columns: TableColumn<Backup>[] = [
             placeholder="Choose a destination"
             class="w-full"
           />
-        </UFormField>
+        </PageGroupRow>
 
-        <UFormField
+        <PageGroupRow
           label="Schedule"
           name="schedule"
-          :help="state.schedule === 'daily' ? 'Runs at 00:00 UTC.' : undefined"
         >
           <USelect
             v-model="state.schedule"
             :items="schedules"
             class="w-full"
           />
-        </UFormField>
+        </PageGroupRow>
 
-        <UFormField
+        <PageGroupRow
           label="Scheduled backups to keep"
           name="retention"
-          help="Harblet deletes older scheduled backups. Backups you start yourself stay until you delete them."
         >
           <UInputNumber
             v-model="state.retention"
@@ -173,27 +197,9 @@ const columns: TableColumn<Backup>[] = [
             :max="100"
             class="w-full"
           />
-        </UFormField>
-      </UPageCard>
+        </PageGroupRow>
+      </PageGroup>
     </UForm>
-
-    <UPageCard
-      title="History"
-      :description="settings.destinationId ? undefined : 'Save a destination to start backing up.'"
-      variant="naked"
-      orientation="horizontal"
-    >
-      <UButton
-        label="Back up now"
-        icon="i-lucide-database-backup"
-        color="neutral"
-        variant="outline"
-        :loading="starting"
-        :disabled="!settings.destinationId || running"
-        class="w-fit lg:ms-auto"
-        @click="onBackup"
-      />
-    </UPageCard>
 
     <UAlert
       v-if="restore"
@@ -229,94 +235,57 @@ const columns: TableColumn<Backup>[] = [
       </template>
     </UAlert>
 
-    <UTable
-      v-if="backups?.length"
-      :data="backups"
-      :columns="columns"
+    <PageGroup
+      title="History"
+      :description="settings.destinationId ? historyDescription : 'Save a destination to start backing up.'"
+      :docs="settings.destinationId ? historyDocs : undefined"
+      :empty="backups?.length ? undefined : 'No backups yet. Click Back up now, or set a schedule.'"
     >
-      <template #createdAt-cell="{ row }">
-        <NuxtTime
-          :datetime="row.original.createdAt"
-          locale="en-US"
-          date-style="medium"
-          time-style="short"
-        />
-      </template>
-
-      <template #user-cell="{ row }">
-        <UUser
-          v-if="row.original.user"
-          :name="row.original.user.name"
-          :avatar="{ src: row.original.user.image ?? undefined, alt: row.original.user.name }"
+      <template #action>
+        <UButton
+          label="Back up now"
+          icon="i-lucide-database-backup"
+          color="neutral"
+          variant="outline"
           size="sm"
-        />
-        <UUser
-          v-else-if="row.original.trigger === 'schedule'"
-          name="Schedule"
-          :avatar="{ icon: 'i-lucide-clock' }"
-          size="sm"
+          :loading="starting"
+          :disabled="!settings.destinationId || running"
+          @click="onBackup"
         />
       </template>
 
-      <template #status-cell="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <StatusPill v-bind="backupStatusBadge(row.original.status)" />
-          <span
-            v-if="row.original.error"
-            class="max-w-xs text-xs whitespace-normal break-words"
-          >{{ row.original.error }}</span>
-        </div>
-      </template>
-
-      <template #size-cell="{ row }">
-        <template v-if="row.original.size !== null">
-          {{ formatBytes(row.original.size) }}
+      <PageListRow
+        v-for="backup in backups"
+        :key="backup.id"
+        name="this backup"
+        :status="backupStatusBadge(backup.status)"
+        :error="backup.error ?? undefined"
+        menu
+        :actions="actions(backup)"
+      >
+        <template #name>
+          <NuxtTime
+            :datetime="backup.createdAt"
+            locale="en-US"
+            date-style="medium"
+            time-style="short"
+          />
         </template>
-      </template>
 
-      <template #duration-cell="{ row }">
-        <template v-if="row.original.finishedAt">
-          {{ formatDuration(row.original.createdAt, row.original.finishedAt) }}
-        </template>
-      </template>
-
-      <template #actions-cell="{ row }">
-        <div class="flex items-center justify-end gap-1">
-          <UButton
-            v-if="type && row.original.status === 'succeeded'"
-            icon="i-lucide-archive-restore"
-            color="neutral"
-            variant="ghost"
-            aria-label="Restore backup"
-            :disabled="running"
-            @click="restoreBackup(row.original)"
-          />
-          <UButton
-            v-if="row.original.status === 'succeeded'"
-            icon="i-lucide-download"
-            color="neutral"
-            variant="ghost"
-            aria-label="Download backup"
-            :to="`/api/backups/${row.original.id}/download`"
-            external
-          />
-          <UButton
-            v-if="row.original.status !== 'running'"
-            icon="i-lucide-trash-2"
-            color="error"
-            variant="ghost"
-            aria-label="Delete backup"
-            @click="deleteBackup(row.original)"
-          />
-        </div>
-      </template>
-    </UTable>
-
-    <UEmpty
-      v-else
-      icon="i-lucide-history"
-      title="No backups yet"
-      description="Click Back up now, or set a schedule."
-    />
+        <span v-if="backup.user">{{ backup.user.name }}</span>
+        <span v-else-if="backup.trigger === 'schedule'">Schedule</span>
+        <span v-if="backup.size !== null">{{ formatBytes(backup.size) }}</span>
+        <span v-if="backup.finishedAt">{{ formatDuration(backup.createdAt, backup.finishedAt) }}</span>
+      </PageListRow>
+    </PageGroup>
   </template>
+
+  <slot />
+
+  <SaveBar
+    v-if="changed"
+    form="backup-settings"
+    :loading="saving"
+    @discard="reset"
+  />
 </template>

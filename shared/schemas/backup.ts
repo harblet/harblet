@@ -4,7 +4,7 @@ export const backupSchedules = {
   off: { label: 'Off', interval: 0 },
   every_15_minutes: { label: 'Every 15 minutes', interval: 15 * 60_000 },
   hourly: { label: 'Every hour', interval: 60 * 60_000 },
-  daily: { label: 'Every day', interval: 24 * 60 * 60_000 }
+  daily: { label: 'Every day at 00:00 UTC', interval: 24 * 60 * 60_000 }
 }
 
 export type BackupSchedule = keyof typeof backupSchedules

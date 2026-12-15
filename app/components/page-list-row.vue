@@ -57,7 +57,7 @@ const menuItems = computed(() => {
             v-else
             class="truncate font-medium text-highlighted"
             :class="{ 'font-mono text-[13px]': mono }"
-          >{{ name }}</span>
+          ><slot name="name">{{ name }}</slot></span>
           <span
             v-if="tag"
             class="text-xs whitespace-nowrap text-muted"
@@ -129,7 +129,7 @@ const menuItems = computed(() => {
 
     <p
       v-if="error"
-      class="mt-1.5 text-error"
+      class="mt-1.5 break-words text-error"
     >
       {{ error }}
     </p>
