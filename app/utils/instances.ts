@@ -1,9 +1,9 @@
-import type { BadgeProps } from '@nuxt/ui'
 import type { LogInstance } from '#shared/types/logs'
+import type { Status } from './status'
 
 const startingReasons = ['ContainerCreating', 'PodInitializing']
 
-export function instanceBadge({ state, reason, previous, outOfMemory }: LogInstance): BadgeProps {
+export function instanceBadge({ state, reason, previous, outOfMemory }: LogInstance): Status {
   if (state === 'running') {
     return { label: 'Running', color: 'success' }
   }
@@ -13,7 +13,7 @@ export function instanceBadge({ state, reason, previous, outOfMemory }: LogInsta
   if (reason && !startingReasons.includes(reason)) {
     return { label: reason, color: 'error' }
   }
-  return { label: 'Starting', color: 'info', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } }
+  return { label: 'Starting', color: 'info', busy: true }
 }
 
 export function instanceRestarts({ restarts, state, outOfMemory }: LogInstance) {

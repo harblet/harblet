@@ -1,3 +1,9 @@
+import type { Status } from './status'
+
+export function serverStatus({ ready }: { ready: boolean }): Status {
+  return ready ? { label: 'Ready', color: 'success' } : { label: 'Not ready', color: 'error' }
+}
+
 export function formatCores(value: number) {
   return Number(value.toFixed(1))
 }

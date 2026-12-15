@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BadgeProps } from '@nuxt/ui'
+import type { Status } from '~/utils/status'
 import { backupSchedules } from '#shared/schemas/backup'
 import { databaseEngines, databaseUrl, isDatabase } from '#shared/schemas/service'
 
@@ -35,7 +35,7 @@ const newest = computed(() => deployments.value?.[0])
 const live = computed(() => deployments.value?.find(deployment => deployment.status === 'succeeded'))
 const running = computed(() => instances.value?.filter(instance => instance.state === 'running').length ?? 0)
 
-const status = computed<BadgeProps | undefined>(() => {
+const status = computed<Status | undefined>(() => {
   if (newest.value && ['queued', 'building', 'deploying'].includes(newest.value.status)) {
     return deploymentStatusBadge(newest.value.status)
   }
@@ -128,10 +128,9 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
         <template #title>
           <div class="flex items-center gap-2">
             Status
-            <UBadge
+            <StatusPill
               v-if="status"
               v-bind="status"
-              variant="subtle"
             />
           </div>
         </template>
@@ -354,10 +353,7 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
               >
                 {{ instanceRestarts(instance) }}
               </span>
-              <UBadge
-                v-bind="instanceBadge(instance)"
-                variant="subtle"
-              />
+              <StatusPill v-bind="instanceBadge(instance)" />
             </li>
           </ul>
 
@@ -414,10 +410,7 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
               v-if="backups?.[0]"
               class="flex items-center gap-2"
             >
-              <UBadge
-                v-bind="backupStatusBadge(backups[0].status)"
-                variant="subtle"
-              />
+              <StatusPill v-bind="backupStatusBadge(backups[0].status)" />
               <NuxtTime
                 :datetime="backups[0].createdAt"
                 locale="en-US"

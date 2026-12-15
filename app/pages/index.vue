@@ -107,10 +107,7 @@ const columns: TableColumn<Deployment>[] = [
         </template>
 
         <template #status-cell="{ row }">
-          <UBadge
-            v-bind="deploymentStatusBadge(row.original.status)"
-            variant="subtle"
-          />
+          <StatusPill v-bind="deploymentStatusBadge(row.original.status)" />
         </template>
 
         <template #image-cell="{ row }">
@@ -187,11 +184,7 @@ const columns: TableColumn<Deployment>[] = [
           <template #title>
             <div class="flex items-center gap-2">
               {{ server.name }}
-              <UBadge
-                :label="server.ready ? 'Ready' : 'Not ready'"
-                :color="server.ready ? 'success' : 'error'"
-                variant="subtle"
-              />
+              <StatusPill v-bind="serverStatus(server)" />
             </div>
           </template>
 

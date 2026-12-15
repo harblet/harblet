@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
 import { LazyServersCreationModal, LazyServersDeletionModal } from '#components'
 
 useHead({ title: 'Servers' })
@@ -45,16 +44,6 @@ async function removeServer(server: Server) {
     await refresh()
   }
 }
-
-const columns: TableColumn<Server>[] = [
-  { accessorKey: 'name', header: 'Server' },
-  { accessorKey: 'ready', header: 'Status' },
-  { accessorKey: 'address', header: 'Address' },
-  { accessorKey: 'cpu', header: 'CPU' },
-  { accessorKey: 'memory', header: 'Memory' },
-  { accessorKey: 'version', header: 'k3s' },
-  { id: 'actions', meta: { class: { th: 'w-px', td: 'w-px' } } }
-]
 </script>
 
 <template>
@@ -62,15 +51,6 @@ const columns: TableColumn<Server>[] = [
     title="Servers"
     :tabs="serversTabs"
   >
-    <template #action>
-      <UButton
-        label="Add server"
-        icon="i-lucide-plus"
-        :loading="loading"
-        @click="addServer"
-      />
-    </template>
-
     <UAlert
       v-for="upgradeError in upgradeErrors"
       :key="upgradeError"
@@ -81,92 +61,31 @@ const columns: TableColumn<Server>[] = [
       :description="upgradeError"
     />
 
-    <UTable
-      :data="servers ?? []"
-      :columns="columns"
-    >
-      <template #name-cell="{ row }">
-        <div class="flex items-center gap-2 font-medium text-highlighted">
-          {{ row.original.name }}
-          <UBadge
-            v-if="row.original.first"
-            label="First server"
-            color="neutral"
-            variant="outline"
-            size="sm"
-          />
-        </div>
-        <div class="text-muted">
-          {{ row.original.os }}
-        </div>
-      </template>
-
-      <template #ready-cell="{ row }">
-        <UBadge
-          :label="row.original.ready ? 'Ready' : 'Not ready'"
-          :color="row.original.ready ? 'success' : 'error'"
-          variant="subtle"
-        />
-      </template>
-
-      <template #address-cell="{ row }">
-        <span class="font-mono">{{ row.original.address }}</span>
-      </template>
-
-      <template #cpu-cell="{ row }">
-        <template v-if="row.original.cpu.used !== null">
-          {{ formatCores(row.original.cpu.used) }} of {{ formatCores(row.original.cpu.total) }} cores
-          <UProgress
-            :model-value="row.original.cpu.used"
-            :max="row.original.cpu.total"
-            size="xs"
-            class="mt-1 w-32"
-          />
-        </template>
-        <template v-else>
-          {{ formatCores(row.original.cpu.total) }} cores
-        </template>
-      </template>
-
-      <template #memory-cell="{ row }">
-        <template v-if="row.original.memory.used !== null">
-          {{ formatGigabytes(row.original.memory.used) }} of {{ formatGigabytes(row.original.memory.total) }} GB
-          <UProgress
-            :model-value="row.original.memory.used"
-            :max="row.original.memory.total"
-            size="xs"
-            class="mt-1 w-32"
-          />
-        </template>
-        <template v-else>
-          {{ formatGigabytes(row.original.memory.total) }} GB
-        </template>
-      </template>
-
-      <template #version-cell="{ row }">
-        {{ row.original.version }}
-        <div
-          v-if="row.original.upgrade"
-          class="flex items-center gap-1 text-muted"
-        >
-          <UIcon
-            name="i-lucide-loader-circle"
-            class="animate-spin"
-          />
-          Upgrading to {{ row.original.upgrade.version }}
-        </div>
-      </template>
-
-      <template #actions-cell="{ row }">
+    <PageGroup title="Servers">
+      <template #action>
         <UButton
-          v-if="!row.original.first"
-          icon="i-lucide-trash-2"
-          color="error"
-          variant="ghost"
-          aria-label="Remove server"
-          @click="removeServer(row.original)"
+          label="Add server"
+          icon="i-lucide-plus"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          :loading="loading"
+          @click="addServer"
         />
       </template>
-    </UTable>
+
+      <PageListRow
+        v-for="server in servers"
+        :key="server.name"
+        :name="server.name"
+        icon="i-lucide-server"
+        :tag="server.first ? 'First server' : undefined"
+        :status="serverStatus(server)"
+        :actions="server.first ? [] : [{ label: 'Remove server', icon: 'i-lucide-trash-2', onSelect: () => removeServer(server) }]"
+      >
+        <span>{{ server.os }}</span>
+        <span class="font-mono text-xs">{{ server.address }}</span>
+      </PageListRow>
+    </PageGroup>
   </PageFrame>
 </template>

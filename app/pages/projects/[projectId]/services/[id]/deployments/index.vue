@@ -116,10 +116,7 @@ const columns: TableColumn<Deployment>[] = [
 
     <template #status-cell="{ row }">
       <div class="flex items-center gap-2">
-        <UBadge
-          v-bind="deploymentStatusBadge(row.original.status)"
-          variant="subtle"
-        />
+        <StatusPill v-bind="deploymentStatusBadge(row.original.status)" />
         <UBadge
           v-if="row.original.id === currentId"
           label="Current"

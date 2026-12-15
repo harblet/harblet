@@ -4,6 +4,7 @@ defineProps<{
   description?: string
   docs?: string
   danger?: boolean
+  empty?: string
 }>()
 </script>
 
@@ -34,7 +35,15 @@ defineProps<{
       </div>
     </div>
 
+    <p
+      v-if="empty"
+      class="rounded-lg border border-dashed border-default px-4 py-6 text-center text-sm text-muted"
+    >
+      {{ empty }}
+    </p>
+
     <div
+      v-else
       class="divide-y divide-default overflow-hidden rounded-lg border bg-elevated/50"
       :class="danger ? 'border-error/40' : 'border-default'"
     >

@@ -64,10 +64,7 @@ function serviceIcon(type: string) {
         :to="`/projects/${id}/services/${service.id}`"
       >
         <template #footer>
-          <UBadge
-            v-bind="deploymentStatusBadge(service.deployments[0]?.status)"
-            variant="subtle"
-          />
+          <StatusPill v-bind="deploymentStatusBadge(service.deployments[0]?.status)" />
         </template>
       </UPageCard>
     </UPageGrid>

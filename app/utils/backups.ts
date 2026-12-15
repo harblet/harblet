@@ -1,12 +1,12 @@
-import type { BadgeProps } from '@nuxt/ui'
+import type { Status } from './status'
 
-const statuses: Record<string, BadgeProps> = {
-  running: { label: 'Running', color: 'info', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } },
+const statuses: Record<string, Status> = {
+  running: { label: 'Running', color: 'info', busy: true },
   succeeded: { label: 'Completed', color: 'success' },
   failed: { label: 'Failed', color: 'error' }
 }
 
-export function backupStatusBadge(status: string): BadgeProps {
+export function backupStatusBadge(status: string): Status {
   return statuses[status] ?? { label: status, color: 'neutral' }
 }
 

@@ -260,10 +260,7 @@ const columns: TableColumn<Backup>[] = [
 
       <template #status-cell="{ row }">
         <div class="flex flex-col items-start gap-1">
-          <UBadge
-            v-bind="backupStatusBadge(row.original.status)"
-            variant="subtle"
-          />
+          <StatusPill v-bind="backupStatusBadge(row.original.status)" />
           <span
             v-if="row.original.error"
             class="max-w-xs text-xs whitespace-normal break-words"

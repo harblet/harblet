@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import type { AvatarProps, DropdownMenuItem } from '@nuxt/ui'
+import type { Status } from '~/utils/status'
+
+const props = defineProps<{
+  name: string
+  to?: string
+  mono?: boolean
+  tag?: string
+  icon?: string
+  avatar?: AvatarProps
+  status?: Status
+  actions?: DropdownMenuItem[]
+  menu?: boolean
+}>()
+
+const menuItems = computed(() => {
+  const actions = props.actions ?? []
+  return [
+    actions.filter(action => action.color !== 'error'),
+    actions.filter(action => action.color === 'error')
+  ].filter(group => group.length)
+})
+</script>
+
+<template>
+  <div class="flex min-h-16 items-center gap-3 px-4 py-3 text-sm">
+    <UAvatar
+      v-if="avatar"
+      v-bind="avatar"
+      size="lg"
+    />
+    <div
+      v-else-if="icon"
+      class="flex size-9 shrink-0 items-center justify-center rounded-md border border-default bg-default"
+    >
+      <UIcon
+        :name="icon"
+        class="size-4 text-muted"
+      />
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2">
+        <ULink
+          v-if="to"
+          :to="to"
+          target="_blank"
+          class="truncate font-medium text-highlighted hover:underline"
+          :class="{ 'font-mono text-[13px]': mono }"
+        >
+          {{ name }}
+        </ULink>
+        <span
+          v-else
+          class="truncate font-medium text-highlighted"
+          :class="{ 'font-mono text-[13px]': mono }"
+        >{{ name }}</span>
+        <span
+          v-if="tag"
+          class="text-xs whitespace-nowrap text-muted"
+        >{{ tag }}</span>
+      </div>
+
+      <div
+        v-if="$slots.default"
+        class="truncate text-muted [&>*+*]:before:mx-1.5 [&>*+*]:before:text-dimmed [&>*+*]:before:content-['·']"
+      >
+        <slot />
+      </div>
+    </div>
+
+    <div
+      v-if="$slots.aside"
+      class="hidden shrink-0 text-muted md:block"
+    >
+      <slot name="aside" />
+    </div>
+
+    <StatusPill
+      v-if="status"
+      v-bind="status"
+    />
+
+    <div
+      v-if="$slots.button || actions"
+      class="flex shrink-0 items-center gap-1"
+    >
+      <slot name="button" />
+
+      <template v-if="actions">
+        <UDropdownMenu
+          v-if="actions.length > 1 || (menu && actions.length)"
+          :items="menuItems"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            icon="i-lucide-ellipsis"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :aria-label="`Actions for ${name}`"
+          />
+        </UDropdownMenu>
+
+        <UTooltip
+          v-else-if="actions[0]"
+          :text="actions[0].label"
+        >
+          <UButton
+            :icon="actions[0].icon"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :aria-label="actions[0].label"
+            @click="actions[0]?.onSelect?.($event)"
+          />
+        </UTooltip>
+
+        <span
+          v-else
+          class="w-7"
+        />
+      </template>
+    </div>
+  </div>
+</template>

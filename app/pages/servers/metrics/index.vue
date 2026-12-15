@@ -41,11 +41,7 @@ onMounted(() => {
         <template #title>
           <div class="flex items-center gap-2">
             {{ server.name }}
-            <UBadge
-              :label="server.ready ? 'Ready' : 'Not ready'"
-              :color="server.ready ? 'success' : 'error'"
-              variant="subtle"
-            />
+            <StatusPill v-bind="serverStatus(server)" />
           </div>
         </template>
       </UPageCard>

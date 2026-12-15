@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BadgeProps } from '@nuxt/ui'
+import type { Status } from '~/utils/status'
 import type { LogInstance } from '#shared/types/logs'
 
 definePageMeta({ fill: true })
@@ -110,7 +110,7 @@ const visible = computed(() => {
 const lineCount = computed(() => segments.value.reduce((sum, segment) => sum + segment.lines.length, 0))
 const visibleCount = computed(() => visible.value.reduce((sum, segment) => sum + segment.lines.length, 0))
 
-const badge = computed<BadgeProps | undefined>(() => {
+const badge = computed<Status | undefined>(() => {
   if (connectionError.value === 'failed') {
     return { label: 'Disconnected', color: 'error' }
   }
@@ -118,7 +118,7 @@ const badge = computed<BadgeProps | undefined>(() => {
     return { label: 'Logs unavailable', color: 'error' }
   }
   if (connectionError.value === 'reconnecting') {
-    return { label: 'Reconnecting', color: 'warning', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } }
+    return { label: 'Reconnecting', color: 'warning', busy: true }
   }
   return instance.value ? instanceBadge(instance.value) : undefined
 })
@@ -147,10 +147,9 @@ const instanceItems = computed(() => instances.value.map(item => ({
         class="w-64"
         @update:model-value="selected = $event"
       />
-      <UBadge
+      <StatusPill
         v-if="badge"
         v-bind="badge"
-        variant="subtle"
       />
       <span
         v-if="instance?.restarts"

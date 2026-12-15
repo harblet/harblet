@@ -1,15 +1,16 @@
-import type { BadgeProps, UserProps } from '@nuxt/ui'
+import type { UserProps } from '@nuxt/ui'
+import type { Status } from './status'
 
-const statuses: Record<string, BadgeProps> = {
-  queued: { label: 'Queued', color: 'neutral', icon: 'i-lucide-clock' },
-  building: { label: 'Building', color: 'info', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } },
-  deploying: { label: 'Deploying', color: 'info', icon: 'i-lucide-loader-circle', ui: { leadingIcon: 'animate-spin' } },
+const statuses: Record<string, Status> = {
+  queued: { label: 'Queued', color: 'neutral' },
+  building: { label: 'Building', color: 'info', busy: true },
+  deploying: { label: 'Deploying', color: 'info', busy: true },
   succeeded: { label: 'Deployed', color: 'success' },
   failed: { label: 'Failed', color: 'error' },
   cancelled: { label: 'Cancelled', color: 'neutral' }
 }
 
-export function deploymentStatusBadge(status?: string): BadgeProps {
+export function deploymentStatusBadge(status?: string): Status {
   return (status && statuses[status]) || { label: 'Not deployed', color: 'neutral' }
 }
 
