@@ -10,6 +10,7 @@ const { user, fetchSession } = useUserSession()
 
 const profileForm = useTemplateRef('profileForm')
 const profile = reactive({ name: user.value?.name ?? '' })
+const profileChanged = computed(() => !!user.value && profile.name !== user.value.name)
 const { loading: savingProfile, withLoading: withSavingProfile } = useLoading()
 
 const passwordForm = useTemplateRef('passwordForm')
@@ -17,6 +18,9 @@ const password = reactive({ currentPassword: '', newPassword: '' })
 const { loading: changingPassword, withLoading: withChangingPassword } = useLoading()
 
 async function saveProfile(event: FormSubmitEvent<z.output<typeof accountSchema>>) {
+  if (!profileChanged.value) {
+    return
+  }
   try {
     await withSavingProfile(async () => {
       await $fetch('/api/account', { method: 'PATCH', body: event.data })
@@ -32,6 +36,11 @@ async function saveProfile(event: FormSubmitEvent<z.output<typeof accountSchema>
       toast.add({ title: data?.message ?? 'Saving your name failed. Try again.', color: 'error' })
     }
   }
+}
+
+function discardProfile() {
+  profile.name = user.value?.name ?? ''
+  profileForm.value?.clear()
 }
 
 async function changePassword(event: FormSubmitEvent<z.output<typeof passwordSchema>>) {
@@ -50,98 +59,79 @@ async function changePassword(event: FormSubmitEvent<z.output<typeof passwordSch
 
 <template>
   <PageFrame title="Account">
-    <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
-      <UForm
-        ref="profileForm"
-        :schema="accountSchema"
-        :state="profile"
-        class="flex flex-col gap-4"
-        @submit="saveProfile"
-      >
-        <UPageCard
-          title="Profile"
-          description="Your team sees your name, for example next to your deployments."
-          variant="naked"
-          orientation="horizontal"
+    <UForm
+      id="profile"
+      ref="profileForm"
+      :schema="accountSchema"
+      :state="profile"
+      @submit="saveProfile"
+    >
+      <PageGroup title="Profile">
+        <PageGroupRow
+          label="Name"
+          name="name"
         >
-          <UButton
-            type="submit"
-            label="Save"
-            :loading="savingProfile"
-            class="w-fit lg:ms-auto"
+          <UInput
+            v-model="profile.name"
+            autocomplete="name"
+            class="w-full"
           />
-        </UPageCard>
+        </PageGroupRow>
 
-        <UPageCard variant="subtle">
-          <UFormField
-            label="Name"
-            name="name"
-          >
-            <UInput
-              v-model="profile.name"
-              autocomplete="name"
-              class="w-full"
-            />
-          </UFormField>
+        <PageGroupRow label="Email">
+          <span class="truncate">{{ user?.email }}</span>
+        </PageGroupRow>
+      </PageGroup>
+    </UForm>
 
-          <UFormField label="Email">
-            <UInput
-              :model-value="user?.email"
-              disabled
-              class="w-full"
-            />
-          </UFormField>
-        </UPageCard>
-      </UForm>
-
-      <UForm
-        ref="passwordForm"
-        :schema="passwordSchema"
-        :state="password"
-        class="flex flex-col gap-4"
-        @submit="changePassword"
-      >
-        <UPageCard
-          title="Password"
-          description="Changing your password logs you out on your other devices."
-          variant="naked"
-          orientation="horizontal"
+    <UForm
+      ref="passwordForm"
+      :schema="passwordSchema"
+      :state="password"
+      @submit="changePassword"
+    >
+      <PageGroup title="Password">
+        <PageGroupRow
+          label="Current password"
+          name="currentPassword"
         >
+          <UInput
+            v-model="password.currentPassword"
+            type="password"
+            autocomplete="current-password"
+            class="w-full"
+          />
+        </PageGroupRow>
+
+        <PageGroupRow
+          label="New password"
+          name="newPassword"
+        >
+          <UInput
+            v-model="password.newPassword"
+            type="password"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+            class="w-full"
+          />
+        </PageGroupRow>
+
+        <PageGroupRow description="Changing your password logs you out on your other devices.">
           <UButton
             type="submit"
             label="Change password"
+            size="sm"
             :loading="changingPassword"
-            class="w-fit lg:ms-auto"
           />
-        </UPageCard>
+        </PageGroupRow>
+      </PageGroup>
+    </UForm>
 
-        <UPageCard variant="subtle">
-          <UFormField
-            label="Current password"
-            name="currentPassword"
-          >
-            <UInput
-              v-model="password.currentPassword"
-              type="password"
-              autocomplete="current-password"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
-            label="New password"
-            name="newPassword"
-          >
-            <UInput
-              v-model="password.newPassword"
-              type="password"
-              placeholder="At least 8 characters"
-              autocomplete="new-password"
-              class="w-full"
-            />
-          </UFormField>
-        </UPageCard>
-      </UForm>
-    </div>
+    <SaveBar
+      v-if="profileChanged"
+      form="profile"
+      :loading="savingProfile"
+      @discard="discardProfile"
+    />
   </PageFrame>
 </template>

@@ -11,7 +11,9 @@ const { data: dns } = await useFetch('/api/dns', { key: 'dns' })
 const { protocol, hostname } = new URL(siteUrl)
 
 const form = useTemplateRef('form')
-const state = reactive({ hostname: protocol === 'https:' ? hostname : '' })
+const savedHostname = protocol === 'https:' ? hostname : ''
+const state = reactive({ hostname: savedHostname })
+const domainChanged = computed(() => state.hostname !== savedHostname)
 const movedTo = ref<string>()
 const { loading, withLoading } = useLoading()
 
@@ -59,6 +61,10 @@ async function startUpdate() {
 }
 
 async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
+  if (event.data.hostname === savedHostname) {
+    state.hostname = savedHostname
+    return
+  }
   try {
     await withLoading(() => $fetch('/api/settings/domain', { method: 'PUT', body: event.data }))
     movedTo.value = `https://${event.data.hostname}`
@@ -71,6 +77,11 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
     }
   }
 }
+
+function discardDomain() {
+  state.hostname = savedHostname
+  form.value?.clear()
+}
 </script>
 
 <template>
@@ -78,99 +89,88 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof domainSchema>>) {
     title="Settings"
     :tabs="settingsTabs"
   >
-    <div class="mx-auto flex w-full flex-col gap-4 lg:max-w-3xl">
-      <UForm
-        ref="form"
-        :schema="domainSchema"
-        :state="state"
-        class="flex flex-col gap-4"
-        @submit="onSubmit"
+    <UAlert
+      v-if="movedTo"
+      color="success"
+      variant="subtle"
+      icon="i-lucide-circle-check"
+      :title="`Harblet is moving to ${movedTo}`"
+      description="It restarts now and is ready in a few seconds."
+      :actions="[{ label: `Open ${movedTo}`, to: movedTo }]"
+    />
+
+    <UForm
+      v-else
+      id="domain"
+      ref="form"
+      :schema="domainSchema"
+      :state="state"
+      @submit="onSubmit"
+    >
+      <PageGroup
+        title="Domain"
+        :description="`Point the domain's DNS A record at ${dns?.address ?? 'this server'} before you save.`"
+        docs="/docs/administration/harblet-domain"
       >
-        <UPageCard
-          title="Domain"
-          :description="`Harblet is reached at ${siteUrl}. To use your own domain, point it at ${dns?.address ?? 'this server'} with a DNS A record and upload its certificate under Settings → Certificates. Saving restarts Harblet, and everyone logs in again at the new address.`"
-          variant="naked"
-          orientation="horizontal"
+        <PageGroupRow
+          label="Domain"
+          name="hostname"
         >
-          <UButton
-            type="submit"
-            label="Save"
-            :loading="loading"
-            :disabled="!!movedTo"
-            class="w-fit lg:ms-auto"
+          <UInput
+            v-model="state.hostname"
+            placeholder="harblet.example.com"
+            class="w-full"
           />
-        </UPageCard>
+        </PageGroupRow>
+      </PageGroup>
+    </UForm>
 
-        <UAlert
-          v-if="movedTo"
-          color="success"
-          variant="subtle"
-          icon="i-lucide-circle-check"
-          :title="`Harblet is moving to ${movedTo}`"
-          description="It restarts now and is ready in a few seconds."
-          :actions="[{ label: `Open ${movedTo}`, to: movedTo }]"
-        />
+    <UAlert
+      v-if="update?.update?.error"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="`Updating to ${update.update.version} failed`"
+      :description="update.update.error"
+    />
 
-        <UPageCard
-          v-else
-          variant="subtle"
-        >
-          <UFormField
-            label="Domain"
-            name="hostname"
-          >
-            <UInput
-              v-model="state.hostname"
-              placeholder="harblet.example.com"
-              class="w-full"
-            />
-          </UFormField>
-        </UPageCard>
-      </UForm>
-
-      <UPageCard
-        title="Updates"
-        description="Updating restarts Harblet for a few seconds. Your services keep running."
-        variant="naked"
-        orientation="horizontal"
-      >
-        <UButton
-          v-if="update?.available"
-          :label="`Update to ${update.latest?.version}`"
-          :loading="startingUpdate || !!updatingTo"
-          class="w-fit lg:ms-auto"
-          @click="startUpdate"
-        />
-      </UPageCard>
-
-      <UAlert
-        v-if="update?.update?.error"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :title="`Updating to ${update.update.version} failed`"
-        :description="update.update.error"
-      />
-
-      <UPageCard
-        v-if="update"
-        :title="`Harblet ${update.version}`"
+    <PageGroup
+      v-if="update"
+      title="Updates"
+      :description="update.available ? 'Updating restarts Harblet for a few seconds, and your services keep running.' : undefined"
+      :docs="update.available ? '/docs/administration/updates' : undefined"
+    >
+      <PageGroupRow
+        :label="`Harblet ${update.version}`"
         :description="!update.latest ? 'Checking for a newer version failed. Harblet asks api.github.com for it.' : update.available ? `Version ${update.latest.version} is available.` : 'This is the newest version.'"
-        variant="subtle"
-        orientation="horizontal"
       >
-        <UButton
-          v-if="update.available"
-          label="Release notes"
-          :to="update.latest?.url"
-          target="_blank"
-          color="neutral"
-          variant="outline"
-          trailing-icon="i-lucide-arrow-up-right"
-          class="w-fit lg:ms-auto"
-        />
-      </UPageCard>
-    </div>
+        <template v-if="update.available">
+          <UButton
+            label="Release notes"
+            :to="update.latest?.url"
+            target="_blank"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            trailing-icon="i-lucide-arrow-up-right"
+          />
+          <UButton
+            :label="`Update to ${update.latest?.version}`"
+            size="sm"
+            :loading="startingUpdate || !!updatingTo"
+            @click="startUpdate"
+          />
+        </template>
+      </PageGroupRow>
+    </PageGroup>
+
+    <SaveBar
+      v-if="domainChanged && !movedTo"
+      form="domain"
+      description="Saving restarts Harblet, and everyone logs in again at the new address."
+      :loading="loading"
+      @discard="discardDomain"
+    />
 
     <UModal
       :open="!!updatingTo"

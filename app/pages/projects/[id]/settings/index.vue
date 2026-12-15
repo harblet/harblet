@@ -9,19 +9,9 @@ const { data: project } = await useFetch(`/api/projects/${id.value}`, { key: `pr
 </script>
 
 <template>
-  <div class="mx-auto flex w-full flex-col gap-6 lg:max-w-2xl">
-    <UPageCard
-      title="Delete project"
-      description="Deletes the project and all of its services, including their data. This can't be undone."
-      class="bg-linear-to-tl from-error/10 from-5% to-default"
-    >
-      <template #footer>
-        <UButton
-          label="Delete project"
-          color="error"
-          @click="project && deletionModal.open({ project })"
-        />
-      </template>
-    </UPageCard>
-  </div>
+  <DangerZone
+    action="Delete project"
+    description="Deletes the project and all of its services, including their data. This can't be undone."
+    @click="project && deletionModal.open({ project })"
+  />
 </template>
