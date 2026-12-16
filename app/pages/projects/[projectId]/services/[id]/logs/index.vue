@@ -7,8 +7,8 @@ definePageMeta({ fill: true })
 interface Segment {
   key: number
   instance: LogInstance
-  lines: { key: number, time: string, text: string }[]
-  lastTimestamp?: string
+  lines: { key: number, raw: string, time: string, text: string }[]
+  seen: Set<string>
 }
 
 const maxLines = 5000
@@ -65,23 +65,23 @@ watch([id, selected], ([serviceId, pod], _, onCleanup) => {
     if (last && (last.instance.id === next.id || !last.lines.length)) {
       last.instance = next
     } else {
-      segments.value.push({ key: nextKey++, instance: next, lines: [] })
+      segments.value.push({ key: nextKey++, instance: next, lines: [], seen: new Set() })
     }
   })
   source.addEventListener('message', (event) => {
     const segment = segments.value.at(-1)
-    const line = JSON.parse(event.data) as string
-    const space = line.indexOf(' ')
-    const timestamp = line.slice(0, space)
-    if (!segment || (segment.lastTimestamp && timestamp <= segment.lastTimestamp)) {
+    const raw = JSON.parse(event.data) as string
+    if (!segment || segment.seen.has(raw)) {
       return
     }
+    const space = raw.indexOf(' ')
+    segment.seen.add(raw)
     segment.lines.push({
       key: nextKey++,
-      time: timeFormat.format(new Date(timestamp)),
-      text: line.slice(space + 1)
+      raw,
+      time: timeFormat.format(new Date(raw.slice(0, space))),
+      text: raw.slice(space + 1)
     })
-    segment.lastTimestamp = timestamp
     trim()
   })
   onCleanup(() => source.close())
@@ -91,7 +91,9 @@ function trim() {
   let excess = segments.value.reduce((sum, segment) => sum + segment.lines.length, 0) - maxLines
   while (excess > 0) {
     const first = segments.value[0]!
-    excess -= first.lines.splice(0, excess).length
+    const removed = first.lines.splice(0, excess)
+    removed.forEach(line => first.seen.delete(line.raw))
+    excess -= removed.length
     if (!first.lines.length) {
       segments.value.shift()
     }
@@ -110,7 +112,7 @@ const visible = computed(() => {
 const lineCount = computed(() => segments.value.reduce((sum, segment) => sum + segment.lines.length, 0))
 const visibleCount = computed(() => visible.value.reduce((sum, segment) => sum + segment.lines.length, 0))
 
-const badge = computed<Status | undefined>(() => {
+const connectionStatus = computed<Status | undefined>(() => {
   if (connectionError.value === 'failed') {
     return { label: 'Disconnected', color: 'error' }
   }
@@ -120,7 +122,6 @@ const badge = computed<Status | undefined>(() => {
   if (connectionError.value === 'reconnecting') {
     return { label: 'Reconnecting', color: 'warning', busy: true }
   }
-  return instance.value ? instanceBadge(instance.value) : undefined
 })
 
 const instanceItems = computed(() => instances.value.map(item => ({
@@ -132,7 +133,7 @@ const instanceItems = computed(() => instances.value.map(item => ({
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-3">
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3 sm:flex-nowrap">
       <UInput
         v-model="filter"
         icon="i-lucide-search"
@@ -147,19 +148,20 @@ const instanceItems = computed(() => instances.value.map(item => ({
         class="w-64"
         @update:model-value="selected = $event"
       />
-      <StatusPill
-        v-if="badge"
-        v-bind="badge"
-      />
       <span
         v-if="instance?.restarts"
-        class="text-sm text-muted"
+        class="truncate text-sm text-muted"
       >
         {{ instanceRestarts(instance) }}
       </span>
+      <StatusPill
+        v-if="connectionStatus"
+        v-bind="connectionStatus"
+        class="ms-auto"
+      />
     </div>
 
-    <UEmpty
+    <PageEmpty
       v-if="instance === null"
       icon="i-lucide-logs"
       title="No running instance"
@@ -172,7 +174,7 @@ const instanceItems = computed(() => instances.value.map(item => ({
     >
       <div
         ref="viewer"
-        class="absolute inset-0 overflow-auto rounded-md bg-elevated p-3 font-mono text-xs"
+        class="absolute inset-0 overflow-auto rounded-lg border border-default bg-elevated/50 p-4 font-mono text-xs leading-5"
       >
         <p
           v-if="!instance && connectionError === 'failed'"
@@ -237,7 +239,7 @@ const instanceItems = computed(() => instances.value.map(item => ({
         label="Jump to latest"
         icon="i-lucide-arrow-down"
         size="sm"
-        class="absolute right-3 bottom-3"
+        class="absolute right-4 bottom-4"
         @click="scrollToBottom"
       />
     </div>
