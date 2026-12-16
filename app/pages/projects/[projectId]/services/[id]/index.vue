@@ -180,7 +180,7 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
               class="font-mono text-xs"
             >{{ deploymentVersion(deployment) }}</span>
             <span v-if="deployment.user">{{ deployment.user.name }}</span>
-            <span v-else-if="deployment.trigger !== 'user'">{{ deploymentTriggerUser(deployment.trigger)?.name }}</span>
+            <span v-else-if="deployment.trigger !== 'user'">{{ deploymentTriggerName(deployment.trigger) }}</span>
             <NuxtTime
               v-if="deploymentTitle(deployment)"
               :datetime="deployment.createdAt"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import { isDatabase } from '#shared/schemas/service'
 import { LazyDatabasesCreationModal, LazyRepositoriesCreationModal, LazyServicesCreationModal, LazyTemplatesInstallationModal } from '#components'
 
 const router = useRouter()
@@ -34,10 +33,6 @@ const items: DropdownMenuItem[] = [
   { label: 'Database', icon: 'i-lucide-database', onSelect: () => databaseCreationModal.open({ projectId: id.value }) },
   { label: 'Template', icon: 'i-lucide-layout-template', onSelect: installTemplate }
 ]
-
-function serviceIcon(type: string) {
-  return isDatabase(type) ? 'i-lucide-database' : type === 'git' ? 'i-lucide-git-branch' : 'i-lucide-container'
-}
 </script>
 
 <template>

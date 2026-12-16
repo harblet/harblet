@@ -1,4 +1,3 @@
-import type { UserProps } from '@nuxt/ui'
 import type { Status } from './status'
 
 const statuses: Record<string, Status> = {
@@ -26,13 +25,13 @@ export function deploymentVersion({ commitSha, imageDigest }: { commitSha: strin
   return commitSha ? commitSha.slice(0, 7) : imageDigest?.replace('sha256:', '').slice(0, 12)
 }
 
-const triggers: Record<string, UserProps> = {
-  hook: { name: 'Deploy hook', avatar: { icon: 'i-lucide-webhook' } },
-  push: { name: 'Push', avatar: { icon: 'i-lucide-git-commit-horizontal' } },
-  rollback: { name: 'Rollback', avatar: { icon: 'i-lucide-undo-2' } }
+const triggers: Record<string, string> = {
+  hook: 'Deploy hook',
+  push: 'Push',
+  rollback: 'Rollback'
 }
 
-export function deploymentTriggerUser(trigger: string) {
+export function deploymentTriggerName(trigger: string) {
   return triggers[trigger]
 }
 

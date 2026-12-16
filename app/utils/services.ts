@@ -1,10 +1,15 @@
 import type { LogInstance } from '#shared/types/logs'
+import { isDatabase } from '#shared/schemas/service'
 import type { Status } from './status'
 
 export const serviceTypes = [
   { label: 'Web service', description: 'Takes requests and can have domains.', value: 'web' },
   { label: 'Worker', description: 'Runs in the background without taking requests.', value: 'worker' }
 ]
+
+export function serviceIcon(type: string) {
+  return isDatabase(type) ? 'i-lucide-database' : type === 'git' ? 'i-lucide-git-branch' : 'i-lucide-container'
+}
 
 export function serviceStatus(service: { deployedInstances: number }, newest?: { status: string }, instances?: LogInstance[]): Status | undefined {
   if (!newest || isActiveDeployment(newest.status)) {

@@ -10,13 +10,6 @@ const { data: projects, error } = await useFetch('/api/projects')
 if (error.value) {
   throw createError({ statusCode: error.value.statusCode, statusMessage: error.value.data?.message ?? 'Loading projects failed.', fatal: true })
 }
-
-function serviceCount(count: number) {
-  if (count === 0) {
-    return 'No services'
-  }
-  return count === 1 ? '1 service' : `${count} services`
-}
 </script>
 
 <template>
