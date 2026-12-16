@@ -9,7 +9,7 @@ const props = defineProps<{
   tag?: string
   icon?: string
   avatar?: AvatarProps
-  status?: Status
+  status?: Status | Status[]
   actions?: DropdownMenuItem[]
   menu?: boolean
   error?: string
@@ -19,6 +19,8 @@ const props = defineProps<{
 const facts = computed(() => props.wrap
   ? "-ms-4 flex flex-wrap items-baseline text-xs *:whitespace-nowrap *:before:inline-block *:before:w-4 *:before:text-center *:before:text-dimmed *:before:content-['·']"
   : "truncate [&>*+*]:before:mx-1.5 [&>*+*]:before:text-dimmed [&>*+*]:before:content-['·']")
+
+const pills = computed(() => [props.status ?? []].flat())
 
 const menuItems = computed(() => {
   const actions = props.actions ?? []
@@ -88,10 +90,16 @@ const menuItems = computed(() => {
         <slot name="aside" />
       </div>
 
-      <StatusPill
-        v-if="status"
-        v-bind="status"
-      />
+      <div
+        v-if="pills.length"
+        class="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3"
+      >
+        <StatusPill
+          v-for="pill in pills"
+          :key="pill.label"
+          v-bind="pill"
+        />
+      </div>
 
       <div
         v-if="$slots.button || actions"
@@ -144,5 +152,12 @@ const menuItems = computed(() => {
     >
       {{ error }}
     </p>
+
+    <div
+      v-if="$slots.line"
+      class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted"
+    >
+      <slot name="line" />
+    </div>
   </div>
 </template>
