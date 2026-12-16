@@ -2,7 +2,7 @@ import type { LogInstance } from '#shared/types/logs'
 import type { Status } from './status'
 
 export function serviceStatus(service: { instances: number }, newest?: { status: string }, instances?: LogInstance[]): Status | undefined {
-  if (!newest || ['queued', 'building', 'deploying'].includes(newest.status)) {
+  if (!newest || isActiveDeployment(newest.status)) {
     return deploymentStatusBadge(newest?.status)
   }
   if (!instances) {

@@ -13,7 +13,12 @@ const props = defineProps<{
   actions?: DropdownMenuItem[]
   menu?: boolean
   error?: string
+  wrap?: boolean
 }>()
+
+const facts = computed(() => props.wrap
+  ? "-ms-4 flex flex-wrap items-baseline text-xs *:whitespace-nowrap *:before:inline-block *:before:w-4 *:before:text-center *:before:text-dimmed *:before:content-['·']"
+  : "truncate [&>*+*]:before:mx-1.5 [&>*+*]:before:text-dimmed [&>*+*]:before:content-['·']")
 
 const menuItems = computed(() => {
   const actions = props.actions ?? []
@@ -42,7 +47,10 @@ const menuItems = computed(() => {
         />
       </div>
 
-      <div class="min-w-0 flex-1">
+      <div
+        class="min-w-0 flex-1"
+        :class="{ 'overflow-hidden': wrap }"
+      >
         <div class="flex items-center gap-2">
           <ULink
             v-if="to"
@@ -66,7 +74,8 @@ const menuItems = computed(() => {
 
         <div
           v-if="$slots.default"
-          class="truncate text-muted [&>*+*]:before:mx-1.5 [&>*+*]:before:text-dimmed [&>*+*]:before:content-['·']"
+          class="text-muted"
+          :class="facts"
         >
           <slot />
         </div>
@@ -115,7 +124,7 @@ const menuItems = computed(() => {
               variant="ghost"
               size="sm"
               :aria-label="actions[0].label"
-              @click="actions[0]?.onSelect?.($event)"
+              @click.stop="actions[0]?.onSelect?.($event)"
             />
           </UTooltip>
 
@@ -124,6 +133,8 @@ const menuItems = computed(() => {
             class="w-7"
           />
         </template>
+
+        <slot name="end" />
       </div>
     </div>
 

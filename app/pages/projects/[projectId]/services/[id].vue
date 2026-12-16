@@ -45,8 +45,7 @@ const source = computed(() => {
 })
 
 const tabs = computed(() => [
-  { label: 'Overview', to: base.value, exact: true },
-  { label: 'Deployments', to: `${base.value}/deployments` },
+  { label: 'Deployments', to: base.value, exact: true },
   { label: 'Logs', to: `${base.value}/logs` },
   { label: 'Metrics', to: `${base.value}/metrics` },
   ...(service.value && isDatabase(service.value.type)

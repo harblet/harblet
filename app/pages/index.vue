@@ -29,12 +29,12 @@ onMounted(() => {
   onBeforeUnmount(() => clearInterval(timer))
 })
 
-function deploymentsPath(service: { id: string, project: { id: string } }) {
-  return `/projects/${service.project.id}/services/${service.id}/deployments`
+function servicePath(service: { id: string, project: { id: string } }) {
+  return `/projects/${service.project.id}/services/${service.id}`
 }
 
 function onSelect(_: Event, row: TableRow<Deployment>) {
-  return navigateTo(deploymentsPath(row.original.service))
+  return navigateTo(servicePath(row.original.service))
 }
 
 function usage(server: Server) {
@@ -73,7 +73,7 @@ const columns: TableColumn<Deployment>[] = [
         variant="subtle"
         icon="i-lucide-circle-alert"
         :title="`${service.name} in ${service.project.name} failed to deploy`"
-        :actions="[{ label: 'Show deployment', to: deploymentsPath(service) }]"
+        :actions="[{ label: 'Show deployment', to: servicePath(service) }]"
       >
         <template #description>
           <NuxtTime
