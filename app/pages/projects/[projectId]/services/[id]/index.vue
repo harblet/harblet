@@ -85,7 +85,7 @@ function actions(deployment: Deployment): DropdownMenuItem[] {
 const internalAddress = computed(() => web.value && live.value?.port ? `${service.value!.hostname}:${live.value.port}` : undefined)
 
 const instancesRunning = computed(() => {
-  const total = service.value?.instances ?? 1
+  const total = service.value?.deployedInstances ?? 1
   return total > 1 ? `${instances.value?.filter(instance => instance.state === 'running').length ?? 0} of ${total} instances running` : undefined
 })
 

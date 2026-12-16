@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "5c72c0cb-3852-434e-86af-062a7739b68e",
+  "prevIds": [
+    "1b53eecc-2f53-4c0d-80bb-08af93357a68"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "deployed_instances"
+      ],
+      "writes": [
+        "s|col|public.services.deployed_instances",
+        "n|col|public.services.deployed_instances",
+        "e|col|public.services.deployed_instances"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "deployed_instances",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

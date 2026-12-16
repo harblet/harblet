@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { SelectMenuItem } from '@nuxt/ui'
+import { PageGroupRow, UFormField } from '#components'
+
+defineProps<{ row?: boolean }>()
 
 const repository = defineModel<string>('repository', { required: true })
 const gitConnectionId = defineModel<string | null | undefined>('gitConnectionId', { required: true })
@@ -30,11 +33,26 @@ const selected = computed(() => items.value.flat().find(item => typeof item === 
 
 const help = computed(() => {
   if (picking.value) {
-    return 'Private and public repositories that the Git connections can read.'
+    return
   }
-  return connected.value
-    ? 'The repository\'s https:// URL. Harblet clones it without credentials, so it has to be public.'
-    : 'The repository\'s https:// URL. To deploy private repositories, an admin connects GitHub or GitLab in Settings → Git.'
+  return connections.value?.length === 0
+    ? 'For a private repository, an admin connects GitHub or GitLab in Settings → Git first.'
+    : 'A repository entered as a URL has to be public.'
+})
+
+const toggleButton = computed(() => ({
+  label: picking.value ? 'Use a public URL' : 'Choose a repository',
+  color: 'neutral' as const,
+  variant: 'link' as const,
+  size: 'xs' as const,
+  class: 'p-0',
+  onClick: toggle
+}))
+
+watch([repository, gitConnectionId], ([url, connectionId]) => {
+  if (url) {
+    manual.value = !connectionId
+  }
 })
 
 function select(item: Repository) {
@@ -53,23 +71,17 @@ function toggle() {
 </script>
 
 <template>
-  <UFormField
+  <component
+    :is="row ? PageGroupRow : UFormField"
     label="Repository"
     name="repository"
-    :help="help"
+    v-bind="row ? { description: help } : { help }"
   >
     <template
-      v-if="connected"
+      v-if="connected && !row"
       #hint
     >
-      <UButton
-        :label="picking ? 'Use a public URL' : 'Choose a repository'"
-        color="neutral"
-        variant="link"
-        size="xs"
-        class="p-0"
-        @click="toggle"
-      />
+      <UButton v-bind="toggleButton" />
     </template>
 
     <USelectMenu
@@ -88,5 +100,10 @@ function toggle() {
       class="w-full"
       :ui="{ base: 'font-mono' }"
     />
-  </UFormField>
+
+    <UButton
+      v-if="connected && row"
+      v-bind="toggleButton"
+    />
+  </component>
 </template>

@@ -4,7 +4,7 @@ import { databaseEngines, isDatabase } from '#shared/schemas/service'
 const router = useRouter()
 const projectId = computed(() => router.currentRoute.value.params.projectId as string)
 const id = computed(() => router.currentRoute.value.params.id as string)
-const { data: service, error } = await useFetch(`/api/services/${id.value}`, { key: `service-${id.value}` })
+const { data: service, error, refresh: refreshService } = await useFetch(`/api/services/${id.value}`, { key: `service-${id.value}` })
 
 if (error.value) {
   throw createError({ statusCode: error.value.statusCode, statusMessage: error.value.data?.message, fatal: true })
@@ -16,6 +16,8 @@ if (service.value?.projectId !== projectId.value) {
 const { data: deployments, refresh: refreshDeployments } = await useFetch(`/api/services/${id.value}/deployments`, { key: `deployments-${id.value}` })
 const { data: domains } = await useFetch(`/api/services/${id.value}/domains`, { key: `domains-${id.value}` })
 const { data: instances, refresh: refreshInstances } = useLazyFetch(`/api/services/${id.value}/instances`, { key: `instances-${id.value}`, server: false })
+
+watch([() => deployments.value?.[0]?.id, () => deployments.value?.[0]?.status], () => refreshService({ dedupe: 'defer' }))
 
 onMounted(() => {
   const timer = setInterval(() => {
@@ -52,26 +54,12 @@ const tabs = computed(() => [
     ? [{ label: 'Backups', to: `${base.value}/backups` }]
     : [
         { label: 'Environment variables', to: `${base.value}/variables` },
-        { label: 'Domains', to: `${base.value}/domains` },
-        { label: 'Volumes', to: `${base.value}/volumes` }
+        { label: 'Domains', to: `${base.value}/domains` }
       ]),
   { label: 'Settings', to: `${base.value}/settings` }
 ])
 
-const toast = useToast()
-const { loading, withLoading } = useLoading()
-
-async function onDeploy() {
-  try {
-    await withLoading(async () => {
-      await $fetch(`/api/services/${id.value}/deployments`, { method: 'POST' })
-      await refreshNuxtData(`deployments-${id.value}`)
-      await navigateTo(base.value)
-    })
-  } catch (e) {
-    toast.add({ title: (e as { data?: { message?: string } }).data?.message ?? 'Deploying failed. Try again.', color: 'error' })
-  }
-}
+const { deploy, deploying } = useDeploy()
 </script>
 
 <template>
@@ -132,8 +120,8 @@ async function onDeploy() {
       <UButton
         label="Deploy"
         icon="i-lucide-cloud-upload"
-        :loading="loading"
-        @click="onDeploy"
+        :loading="deploying"
+        @click="deploy"
       />
     </template>
 

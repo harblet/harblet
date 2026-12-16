@@ -149,6 +149,8 @@ const healthCheckPath = z.string({ error: 'Enter a path' })
 
 const startTimeout = z.int('Enter a whole number').min(1, 'Use 1 to 60 minutes').max(60, 'Use 1 to 60 minutes')
 
+const instances = z.int('Enter a whole number').min(1, 'Use 1 to 10 instances').max(10, 'Use 1 to 10 instances')
+
 const command = z.string({ error: 'Enter a command' })
   .trim()
   .max(2048, 'Use at most 2,048 characters')
@@ -171,17 +173,13 @@ const cpuLimit = z.literal(cpuLimits, 'Choose a CPU limit').nullish()
 
 const memoryLimit = (limits = memoryLimits) => z.literal(limits, 'Choose a memory limit').nullish()
 
-export const serviceSettingsSchema = serviceSchema.extend({ command, healthCheckPath, startTimeout, cpuLimit, memoryLimit: memoryLimit() })
+export const serviceSettingsSchema = serviceSchema.extend({ command, healthCheckPath, startTimeout, cpuLimit, memoryLimit: memoryLimit(), instances })
 
-export const gitSettingsSchema = gitSchema.extend({ autoDeploy: z.boolean(), healthCheckPath, startTimeout, cpuLimit, memoryLimit: memoryLimit() })
+export const gitSettingsSchema = gitSchema.extend({ autoDeploy: z.boolean(), healthCheckPath, startTimeout, cpuLimit, memoryLimit: memoryLimit(), instances })
 
 export function databaseSettingsSchema(type: DatabaseType) {
   return serviceSchema.pick({ name: true }).extend({ cpuLimit, memoryLimit: memoryLimit(databaseMemoryLimits(type)) })
 }
-
-export const instancesSchema = z.object({
-  instances: z.int('Enter a whole number').min(1, 'Use 1 to 10 instances').max(10, 'Use 1 to 10 instances')
-})
 
 export const logsQuerySchema = z.object({
   instance: z.string().max(253).optional()

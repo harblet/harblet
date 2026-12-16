@@ -94,6 +94,7 @@ export const services = pgTable('services', {
   startTimeout: integer('start_timeout').default(5).notNull(),
   command: text('command'),
   instances: integer('instances').default(1).notNull(),
+  deployedInstances: integer('deployed_instances').default(1).notNull(),
   cpuLimit: real('cpu_limit'),
   memoryLimit: integer('memory_limit'),
   databaseName: text('database_name'),

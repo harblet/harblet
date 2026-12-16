@@ -11,11 +11,11 @@ export default defineEventHandler(async (event) => {
     throw validationError(query.error)
   }
 
-  const service = await db.query.services.findFirst({ where: { id: result.data.id }, columns: { id: true, instances: true } })
+  const service = await db.query.services.findFirst({ where: { id: result.data.id }, columns: { id: true, deployedInstances: true } })
   if (!service) {
     throw createError({ statusCode: 404, message: 'Service not found.' })
   }
-  if (service.instances === 1) {
+  if (service.deployedInstances === 1) {
     return { instances: [], samples: [] }
   }
 

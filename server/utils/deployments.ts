@@ -424,6 +424,7 @@ async function rollOut(
           }
         }
       })
+      await db.update(services).set({ deployedInstances: service.instances }).where(eq(services.id, service.id))
 
       if (port) {
         await kubeApply({

@@ -93,7 +93,7 @@ async function sample() {
   const [nodes, pods, services] = await Promise.all([
     kubeFetch<NodeList>('/api/v1/nodes'),
     kubeFetch<PodList>(`/api/v1/pods?${new URLSearchParams({ labelSelector: 'app.kubernetes.io/managed-by=harblet,app.kubernetes.io/name' })}`),
-    db.query.services.findMany({ columns: { id: true, hostname: true, instances: true }, with: { project: { columns: { namespace: true } } } })
+    db.query.services.findMany({ columns: { id: true, hostname: true, deployedInstances: true }, with: { project: { columns: { namespace: true } } } })
   ])
   const time = new Date()
   const cores = new Map(nodes.items.map(node => [node.metadata.name, parseQuantity(node.status.capacity.cpu)]))
@@ -119,7 +119,7 @@ async function sample() {
 
   const stats = new Map([...summaries].flatMap(([server, summary]) => (summary.pods ?? []).map(pod => [pod.podRef.uid, { ...pod, server }] as const)))
   const serviceIds = new Map(services.map(service => [`${service.project.namespace}/${service.hostname}`, service.id]))
-  const scaled = new Set(services.filter(service => service.instances > 1).map(service => service.id))
+  const scaled = new Set(services.filter(service => service.deployedInstances > 1).map(service => service.id))
   const instanceRows: typeof instanceMetrics.$inferInsert[] = []
   const usage = new Map<string, { cpu: number, memory: number, networkIn: number | null, networkOut: number | null, servers: Set<string>, complete: boolean }>()
   for (const { metadata, status } of pods.items) {

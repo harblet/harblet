@@ -1,10 +1,5 @@
 <script setup lang="ts">
 const worker = defineModel<boolean | undefined>({ required: true })
-
-const items = [
-  { label: 'Web service', description: 'Takes requests and can have domains.', value: 'web' },
-  { label: 'Worker', description: 'Runs in the background without taking requests.', value: 'worker' }
-]
 </script>
 
 <template>
@@ -14,7 +9,7 @@ const items = [
   >
     <URadioGroup
       :model-value="worker ? 'worker' : 'web'"
-      :items="items"
+      :items="serviceTypes"
       variant="card"
       orientation="horizontal"
       :ui="{ item: 'flex-1' }"
