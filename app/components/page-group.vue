@@ -5,6 +5,7 @@ defineProps<{
   docs?: string
   danger?: boolean
   empty?: string
+  bare?: boolean
 }>()
 </script>
 
@@ -44,6 +45,8 @@ defineProps<{
     >
       {{ empty }}
     </p>
+
+    <slot v-else-if="bare" />
 
     <div
       v-else
