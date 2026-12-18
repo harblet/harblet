@@ -31,7 +31,7 @@ const items = computed<SelectMenuItem[][]>(() => connections.value?.map(connecti
 
 const selected = computed(() => items.value.flat().find(item => typeof item === 'object' && item.connectionId === gitConnectionId.value && item.url === repository.value))
 
-const help = computed(() => {
+const description = computed(() => {
   if (picking.value) {
     return
   }
@@ -75,7 +75,7 @@ function toggle() {
     :is="row ? PageGroupRow : UFormField"
     label="Repository"
     name="repository"
-    v-bind="row ? { description: help } : { help }"
+    :description="description"
   >
     <template
       v-if="connected && !row"

@@ -6,6 +6,7 @@ export default defineAppConfig({
     },
     modal: {
       slots: {
+        header: 'shrink-0',
         footer: 'justify-end'
       }
     }

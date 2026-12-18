@@ -35,7 +35,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSchema>>) 
 <template>
   <UModal
     title="New service"
-    description="Runs a Docker image. It starts once you click Deploy, so you can add environment variables first."
+    description="It starts once you click Deploy, so you can add environment variables first."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -75,7 +75,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof serviceSchema>>) 
           v-if="!state.worker"
           label="Port"
           name="port"
-          help="The port your app listens on. Leave it empty to use the port the image exposes."
+          description="Leave it empty to use the port the image exposes."
         >
           <UInputNumber
             v-model="state.port"

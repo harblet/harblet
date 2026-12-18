@@ -55,7 +55,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof databaseSchema>>)
 <template>
   <UModal
     title="New database"
-    description="Only services in this project can connect to it. It starts once you click Deploy."
+    description="It starts once you click Deploy."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -114,7 +114,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof databaseSchema>>)
         <UFormField
           label="Username"
           name="databaseUser"
-          help="Can't be changed later."
+          description="Can't be changed later."
         >
           <UInput
             v-model="state.databaseUser"
@@ -126,7 +126,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof databaseSchema>>)
         <UFormField
           label="Database name"
           name="databaseName"
-          help="Can't be changed later."
+          description="Can't be changed later."
         >
           <UInput
             v-model="state.databaseName"

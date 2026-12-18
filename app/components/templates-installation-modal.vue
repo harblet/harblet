@@ -101,7 +101,7 @@ async function onSubmit(event: FormSubmitEvent<{ template: string, domain: strin
               </li>
             </ul>
 
-            <template #help>
+            <template #description>
               Added to this project.
               <ULink
                 :to="template.website"
@@ -118,7 +118,7 @@ async function onSubmit(event: FormSubmitEvent<{ template: string, domain: strin
             label="Domain"
             name="domain"
             :hint="needsDomain ? undefined : 'Optional'"
-            :help="needsDomain ? `${template.name} has to know its address. Point the domain at ${dns?.address ?? 'your server'} with a DNS A record. It needs an uploaded SSL certificate that covers it.` : 'You can also add it later under the service\'s Domains. A domain needs an uploaded SSL certificate that covers it.'"
+            :description="needsDomain ? `Point the domain at ${dns?.address ?? 'your server'} with a DNS A record.` : 'Leave it empty to add one later under the service\'s Domains.'"
           >
             <UInput
               v-model="state.domain"
@@ -155,7 +155,7 @@ async function onSubmit(event: FormSubmitEvent<{ template: string, domain: strin
       <UButton
         type="submit"
         form="new-template"
-        label="Install"
+        label="Install template"
         :disabled="!template"
         :loading="loading"
       />

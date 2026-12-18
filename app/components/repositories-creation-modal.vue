@@ -44,7 +44,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitSchema>>) {
 <template>
   <UModal
     title="New service from Git"
-    description="Builds and runs a Git repository. It starts once you click Deploy, so you can add environment variables first."
+    description="It starts once you click Deploy, so you can add environment variables first."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -88,7 +88,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitSchema>>) {
         <UFormField
           label="Root directory"
           name="rootDirectory"
-          help="Where your app lives in the repository. Leave it empty for the top level."
+          description="Leave it empty for the top level."
         >
           <UInput
             v-model="state.rootDirectory"
@@ -101,7 +101,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitSchema>>) {
         <UFormField
           label="Dockerfile path"
           name="dockerfilePath"
-          help="Relative to the root directory. Leave it empty to use a Dockerfile in the root directory if there is one, or Railpack if there isn't."
+          description="Leave it empty to use the Dockerfile in the root directory, or Railpack if there is none."
         >
           <UInput
             v-model="state.dockerfilePath"
@@ -117,7 +117,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitSchema>>) {
           v-if="!state.worker"
           label="Port"
           name="port"
-          help="The port your app listens on. Leave it empty to use your PORT variable, the port the image exposes, or 8080. Harblet passes it to your app as PORT."
+          description="Leave it empty to use your PORT variable, the port the image exposes, or 8080."
         >
           <UInputNumber
             v-model="state.port"
