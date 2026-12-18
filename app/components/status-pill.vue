@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Status } from '~/utils/status'
 
-defineProps<Status>()
+defineProps<Status & { plain?: boolean }>()
 
 const dots: Record<Status['color'], string> = {
   success: 'bg-success',
@@ -13,7 +13,10 @@ const dots: Record<Status['color'], string> = {
 </script>
 
 <template>
-  <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-default bg-default px-2 py-0.5 text-xs font-medium whitespace-nowrap text-default">
+  <span
+    class="inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-default"
+    :class="{ 'rounded-full border border-default bg-default px-2 py-0.5 font-medium': !plain }"
+  >
     <span class="relative flex size-2">
       <span
         v-if="busy"

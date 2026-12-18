@@ -3,7 +3,7 @@ import type { LogInstance } from '#shared/types/logs'
 
 interface PodList {
   items: {
-    metadata: { name: string, creationTimestamp: string }
+    metadata: { name: string, creationTimestamp: string, labels: Record<string, string> }
     spec: { nodeName?: string }
     status: {
       containerStatuses?: {
@@ -16,26 +16,37 @@ interface PodList {
   }[]
 }
 
+async function listPods(namespace: string, labelSelector: string, signal?: AbortSignal) {
+  const pods = await kubeFetch<PodList>(`/api/v1/namespaces/${namespace}/pods?${new URLSearchParams({ labelSelector })}`, { signal })
+  return pods.items.sort((a, b) => b.metadata.creationTimestamp.localeCompare(a.metadata.creationTimestamp))
+}
+
+function podInstance(pod: PodList['items'][number]): LogInstance {
+  const container = pod.status.containerStatuses?.[0]
+  const follow = !!(container?.state.running || container?.state.terminated)
+  const previous = follow ? undefined : container?.lastState.terminated
+  return {
+    id: (follow ? container?.containerID : previous?.containerID) ?? pod.metadata.name,
+    pod: pod.metadata.name,
+    server: pod.spec.nodeName,
+    state: container?.state.running ? 'running' : container?.state.terminated ? 'terminated' : 'waiting',
+    reason: container?.state.waiting?.reason ?? container?.state.terminated?.reason,
+    restarts: container?.restartCount ?? 0,
+    previous: !!previous,
+    outOfMemory: (container?.state.terminated ?? container?.lastState.terminated)?.reason === 'OOMKilled'
+  }
+}
+
 export async function listInstances(namespace: string, name: string, signal?: AbortSignal): Promise<LogInstance[]> {
-  const query = new URLSearchParams({ labelSelector: `app.kubernetes.io/name=${name}` })
-  const pods = await kubeFetch<PodList>(`/api/v1/namespaces/${namespace}/pods?${query}`, { signal })
-  return pods.items
-    .sort((a, b) => b.metadata.creationTimestamp.localeCompare(a.metadata.creationTimestamp))
-    .map((pod) => {
-      const container = pod.status.containerStatuses?.[0]
-      const follow = !!(container?.state.running || container?.state.terminated)
-      const previous = follow ? undefined : container?.lastState.terminated
-      return {
-        id: (follow ? container?.containerID : previous?.containerID) ?? pod.metadata.name,
-        pod: pod.metadata.name,
-        server: pod.spec.nodeName,
-        state: container?.state.running ? 'running' : container?.state.terminated ? 'terminated' : 'waiting',
-        reason: container?.state.waiting?.reason ?? container?.state.terminated?.reason,
-        restarts: container?.restartCount ?? 0,
-        previous: !!previous,
-        outOfMemory: (container?.state.terminated ?? container?.lastState.terminated)?.reason === 'OOMKilled'
-      }
-    })
+  return (await listPods(namespace, `app.kubernetes.io/name=${name}`, signal)).map(podInstance)
+}
+
+export async function listProjectInstances(namespace: string, services: { id: string, hostname: string }[]) {
+  const ids = new Map(services.map(service => [service.hostname, service.id]))
+  return (await listPods(namespace, 'app.kubernetes.io/name')).flatMap((pod) => {
+    const serviceId = ids.get(pod.metadata.labels['app.kubernetes.io/name']!)
+    return serviceId ? [{ ...podInstance(pod), serviceId }] : []
+  })
 }
 
 function pushLines(stream: EventStream, instanceId: string, lines: string[], since?: string) {
