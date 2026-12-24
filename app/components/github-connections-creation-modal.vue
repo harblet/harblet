@@ -37,7 +37,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof githubConnectionS
 <template>
   <UModal
     title="Connect GitHub"
-    description="Harblet creates a private GitHub App for your account or organization. You then choose which repositories it can read."
+    description="Harblet creates a private GitHub App on your account or organization, and you choose which repositories it can read."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -51,7 +51,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof githubConnectionS
         <UFormField
           label="Organization"
           name="organization"
-          help="Leave it empty to connect your personal account."
+          description="Leave it empty to connect your personal account."
         >
           <UInput
             v-model="state.organization"

@@ -7,7 +7,6 @@ const emit = defineEmits<{ close: [boolean] }>()
 
 const command = 'sudo /usr/local/bin/k3s-agent-uninstall.sh'
 const toast = useToast()
-const { copy } = useCopy()
 const removed = ref(false)
 const { loading, withLoading } = useLoading()
 
@@ -31,24 +30,10 @@ async function onRemove() {
       v-if="removed"
       #body
     >
-      <UInput
-        :model-value="command"
-        readonly
-        aria-label="Uninstall command"
-        class="w-full"
-        :ui="{ base: 'font-mono text-xs', trailing: 'pe-1' }"
-      >
-        <template #trailing>
-          <UButton
-            icon="i-lucide-copy"
-            color="neutral"
-            variant="link"
-            size="sm"
-            aria-label="Copy command"
-            @click="copy(command)"
-          />
-        </template>
-      </UInput>
+      <CopyField
+        label="Uninstall command"
+        :value="command"
+      />
     </template>
 
     <template #footer>

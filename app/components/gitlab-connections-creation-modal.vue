@@ -29,7 +29,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitlabConnectionS
 <template>
   <UModal
     title="Connect GitLab"
-    description="Harblet reads your repositories with an access token that you create on GitLab. A group or project access token limits it to that group or project."
+    description="Create an access token on GitLab first."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -44,7 +44,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitlabConnectionS
         <UFormField
           label="GitLab URL"
           name="url"
-          help="Change it if you host GitLab yourself."
+          description="Change it if you host GitLab yourself."
         >
           <UInput
             v-model="state.url"
@@ -56,7 +56,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitlabConnectionS
         <UFormField
           label="Access token"
           name="token"
-          help="With the scopes read_api and read_repository. A group or project access token also needs the Reporter role."
+          description="Needs the scopes read_api and read_repository, and the Reporter role for a group or project token."
         >
           <UInput
             v-model="state.token"
@@ -79,7 +79,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitlabConnectionS
       <UButton
         type="submit"
         form="new-gitlab-connection"
-        label="Connect"
+        label="Connect GitLab"
         :loading="loading"
       />
     </template>

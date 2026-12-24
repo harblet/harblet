@@ -29,7 +29,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof certificateSchema
 <template>
   <UModal
     title="Upload certificate"
-    description="Use your own certificate, such as a wildcard or one from your company's CA. Services can then use the domains it covers."
+    description="Services can then use the domains it covers."
     :ui="{ content: 'sm:max-w-2xl' }"
     :close="{ onClick: () => emit('close', false) }"
   >
@@ -44,7 +44,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof certificateSchema
       >
         <UFormField
           label="Certificate"
-          description="PEM format. Include the intermediate certificates after your certificate."
+          description="PEM, with the intermediate certificates after your certificate."
           name="certificate"
         >
           <UTextarea

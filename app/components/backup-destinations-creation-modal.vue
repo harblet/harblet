@@ -29,7 +29,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof s3DestinationSche
 <template>
   <UModal
     title="Add S3 destination"
-    description="Works with Amazon S3 and S3-compatible storage such as Cloudflare R2, Hetzner, Backblaze B2 and MinIO. Harblet writes a test file to check the connection."
+    description="Harblet writes a test file to the bucket to check the connection."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -54,7 +54,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof s3DestinationSche
         <UFormField
           label="Endpoint"
           name="endpoint"
-          help="Leave it empty for Amazon S3."
+          description="Leave it empty for Amazon S3."
         >
           <UInput
             v-model="state.endpoint"
@@ -90,7 +90,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof s3DestinationSche
         <UFormField
           label="Folder"
           name="prefix"
-          help="Leave it empty to store backups at the top level of the bucket."
+          description="Leave it empty to store backups at the top level of the bucket."
         >
           <UInput
             v-model="state.prefix"

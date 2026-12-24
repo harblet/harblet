@@ -34,7 +34,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitlabTokenSchema
 <template>
   <UModal
     :title="`Replace the token of ${connection.name}`"
-    description="Create a new access token on GitLab and enter it here. The services that use this connection keep it."
+    description="The services that use this connection keep it."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #body>
@@ -48,7 +48,7 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof gitlabTokenSchema
         <UFormField
           label="Access token"
           name="token"
-          help="With the scopes read_api and read_repository. A group or project access token also needs the Reporter role."
+          description="Needs the scopes read_api and read_repository, and the Reporter role for a group or project token."
         >
           <UInput
             v-model="state.token"

@@ -11,7 +11,6 @@ const roles: SelectItem[] = [
 ]
 
 const toast = useToast()
-const { copy } = useCopy()
 const origin = useRequestURL().origin
 const form = useTemplateRef('form')
 const state = reactive<{ email: string, role: 'admin' | 'user' }>({ email: '', role: 'user' })
@@ -31,38 +30,20 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof invitationSchema>
     }
   }
 }
-
-async function copyLink() {
-  await copy(link.value!, 'Link copied')
-}
 </script>
 
 <template>
   <UModal
     :title="link ? 'Invitation created' : 'Invite member'"
-    :description="link ? `Send this link to ${state.email}. It works once and expires in 7 days.` : 'You get a link to send them. They use it to create their account.'"
+    :description="link ? `Send this link to ${state.email}, who can use it once within 7 days.` : 'You get a link to send them, which they use to create their account.'"
     :close="{ onClick: () => emit('close', !!link) }"
   >
     <template #body>
-      <UInput
+      <CopyField
         v-if="link"
-        :model-value="link"
-        readonly
-        aria-label="Invitation link"
-        class="w-full"
-        :ui="{ base: 'font-mono text-xs', trailing: 'pe-1' }"
-      >
-        <template #trailing>
-          <UButton
-            icon="i-lucide-copy"
-            color="neutral"
-            variant="link"
-            size="sm"
-            aria-label="Copy link"
-            @click="copyLink"
-          />
-        </template>
-      </UInput>
+        label="Invitation link"
+        :value="link"
+      />
 
       <UForm
         v-else
