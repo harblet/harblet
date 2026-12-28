@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.0.0](https://github.com/harblet/harblet/compare/v0.10.0...v1.0.0) (2026-12-28)
+
+
+### Features
+
+* flatten the sidebar and turn the admin areas into tabs ([8a2fde6](https://github.com/harblet/harblet/commit/8a2fde6110322e3f71db8c285313b972ef481970))
+* open a service on its deployments, beside its addresses, instances and usage ([d25c8a1](https://github.com/harblet/harblet/commit/d25c8a1adcd21cb1eef0da7300f7b094e908d38b))
+* put a service's settings and volumes on one page and apply them all on the next deployment ([e7a8e10](https://github.com/harblet/harblet/commit/e7a8e1030400acb6dbcaed8e3be532030ae167e8))
+* put every page in one centered frame with harblet.com's theme ([2339715](https://github.com/harblet/harblet/commit/23397152fadbd9c913ccf7f8fcb3b8b15f8868f8))
+* put the help in the admin modals under the label, rename "Connect" to "Connect GitLab" and show results in the copy field ([ce31b0a](https://github.com/harblet/harblet/commit/ce31b0afff3dd9fcb7fb98ab167d58070dfa9567))
+* put the help in the service creation modals under the label and rename "Install" to "Install template" ([19c1d4b](https://github.com/harblet/harblet/commit/19c1d4b623df120f6767e0f7b7ef9591fa430b85))
+* rebuild a service's environment variables and domains on groups and lists, with Save and deploy ([00fa209](https://github.com/harblet/harblet/commit/00fa209f68f30c87f3bf3c5c3176f2724db8723f))
+* rebuild the account, general and project settings on form groups with one save bar ([031b6fa](https://github.com/harblet/harblet/commit/031b6fa167a3815973792583929f1b259373108e))
+* rebuild the backups pages on groups and lists with one save bar ([4e64763](https://github.com/harblet/harblet/commit/4e64763c170a6f26f34bc32a1c51945a66c8732b))
+* show a project's services as a canvas of cards with each service's status ([76ff50a](https://github.com/harblet/harblet/commit/76ff50a5640fe3b63c2193d23a57cc789b8f38f9))
+* show a service's logs in a bordered box and a status in its toolbar only when the stream has a problem ([3dcf443](https://github.com/harblet/harblet/commit/3dcf443067f2c502a1f54da903d7283d3d6af7f2))
+* show a service's status, source and domain in its header on every tab ([9d74bc9](https://github.com/harblet/harblet/commit/9d74bc9026d7aef1dd58421afeabf871d02a26e3))
+* show Git connections and certificates as lists with empty states and error lines ([f0ddb9f](https://github.com/harblet/harblet/commit/f0ddb9f547780debbb5f8a9e9c2d6c9ad6f6fa50))
+* show members, invitations and servers as lists with status pills and row actions ([e763032](https://github.com/harblet/harblet/commit/e76303238ecd3bd4f811f8863f166ca391b12c5e))
+* show metrics as aligned chart rows and compare servers in one chart per metric ([ea36460](https://github.com/harblet/harblet/commit/ea36460d3a4c10cc8c10c4de8a7e841d87e2f648))
+* show projects as a grid of cards with their services and newest deployment ([11c0be7](https://github.com/harblet/harblet/commit/11c0be70abd5d888912f21e1256d126a7e84ef25))
+* show the newest deployments beside the servers and projects on the Overview ([24974ec](https://github.com/harblet/harblet/commit/24974ec80370c291e2ae6cd20d6756b279a4a6e5))
+
+
+### Miscellaneous Chores
+
+* release 1.0.0 ([0d93c73](https://github.com/harblet/harblet/commit/0d93c73a61464f179bd824c670b83a9a31882b1f))
+
 ## [0.10.0](https://github.com/harblet/harblet/compare/v0.9.0...v0.10.0) (2026-12-10)
 
 
