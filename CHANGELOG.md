@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/harblet/harblet/compare/v1.0.0...v1.1.0) (2026-12-31)
+
+
+### Features
+
+* get certificates from Let's Encrypt for domains and Harblet itself ([a1d888b](https://github.com/harblet/harblet/commit/a1d888bbfb235bb47d66d69afec7f37108b41d88))
+
 ## [1.0.0](https://github.com/harblet/harblet/compare/v0.10.0...v1.0.0) (2026-12-28)
 
 
