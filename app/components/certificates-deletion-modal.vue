@@ -22,7 +22,7 @@ async function onDelete() {
 <template>
   <UModal
     title="Delete certificate?"
-    description="This can't be undone."
+    description="Domains that no other certificate covers get one from Let's Encrypt first, which can take a minute. This can't be undone."
     :close="{ onClick: () => emit('close', false) }"
   >
     <template #footer>

@@ -39,6 +39,7 @@ export default defineNuxtConfig({
     databaseUrl: '',
     version,
     releaseUrl: 'https://api.github.com/repos/harblet/harblet/releases/latest',
+    acmeUrl: 'https://acme-v02.api.letsencrypt.org/directory',
     kubernetes: {
       url: '',
       serviceAccountDir: '/var/run/secrets/kubernetes.io/serviceaccount'

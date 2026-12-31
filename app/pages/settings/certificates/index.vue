@@ -53,12 +53,14 @@ async function deleteCertificate(certificate: Certificate) {
         :name="certificate.hostnames.join(', ')"
         mono
         icon="i-lucide-shield-check"
-        :status="expiryStatus(certificate.expiresAt)"
-        :actions="[{ label: 'Delete certificate', icon: 'i-lucide-trash-2', onSelect: () => deleteCertificate(certificate) }]"
+        :status="!certificate.managed || certificate.error ? expiryStatus(certificate.expiresAt) : undefined"
+        :actions="certificate.managed ? [] : [{ label: 'Delete certificate', icon: 'i-lucide-trash-2', onSelect: () => deleteCertificate(certificate) }]"
+        :error="certificate.error ?? undefined"
       >
         <span>{{ usedBy(certificate.domainCount, 'domain') }}</span>
         <span>{{ certificate.issuer }}</span>
-        <span>Uploaded <NuxtTime
+        <span v-if="certificate.managed">Renews automatically</span>
+        <span v-else>Uploaded <NuxtTime
           :datetime="certificate.createdAt"
           locale="en-US"
           date-style="medium"
@@ -78,7 +80,7 @@ async function deleteCertificate(certificate: Certificate) {
       v-else
       icon="i-lucide-shield-check"
       title="No certificates yet"
-      description="A domain needs a certificate before a service can use it."
+      description="Harblet gets certificates for your domains from Let's Encrypt. Upload one to use your own instead, for example a wildcard certificate."
       docs="/docs/deploy/domains"
     >
       <UButton

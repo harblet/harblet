@@ -16,6 +16,7 @@ const form = useTemplateRef('form')
 const state = reactive<{ template?: string, domain: string }>({ domain: '' })
 const { loading, withLoading } = useLoading()
 const { data: dns } = useLazyFetch('/api/dns', { key: 'dns', server: false })
+const certificateHint = useCertificateHint(() => state.domain)
 
 const items = templates.map(({ id, name, icon }) => ({ label: name, icon, value: id }))
 const template = computed(() => templates.find(({ id }) => id === state.template))
@@ -117,6 +118,7 @@ async function onSubmit(event: FormSubmitEvent<{ template: string, domain: strin
             v-if="template.domain"
             label="Domain"
             name="domain"
+            :help="certificateHint"
             :hint="needsDomain ? undefined : 'Optional'"
             :description="needsDomain ? `Point the domain at ${dns?.address ?? 'your server'} with a DNS A record.` : 'Leave it empty to add one later under the service\'s Domains.'"
           >

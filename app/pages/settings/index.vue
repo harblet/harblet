@@ -14,6 +14,7 @@ const form = useTemplateRef('form')
 const savedHostname = protocol === 'https:' ? hostname : ''
 const state = reactive({ hostname: savedHostname })
 const domainChanged = computed(() => state.hostname !== savedHostname)
+const certificateHint = useCertificateHint(() => state.hostname)
 const movedTo = ref<string>()
 const { loading, withLoading } = useLoading()
 
@@ -115,6 +116,7 @@ function discardDomain() {
         <PageGroupRow
           label="Domain"
           name="hostname"
+          :help="certificateHint"
         >
           <UInput
             v-model="state.hostname"
@@ -167,7 +169,7 @@ function discardDomain() {
     <SaveBar
       v-if="domainChanged && !movedTo"
       form="domain"
-      description="Saving restarts Harblet, and everyone logs in again at the new address."
+      :description="loading && certificateHint ? 'Getting the certificate, which can take a minute.' : 'Saving restarts Harblet, and everyone logs in again at the new address.'"
       :loading="loading"
       @discard="discardDomain"
     />

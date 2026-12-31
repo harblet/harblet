@@ -72,7 +72,8 @@ export const settings = pgTable('settings', {
   id: integer('id').primaryKey().default(1),
   backupDestinationId: text('backup_destination_id').references(() => backupDestinations.id, { onDelete: 'set null' }),
   backupSchedule: backupSchedule('backup_schedule').default('off').notNull(),
-  backupRetention: integer('backup_retention').default(7).notNull()
+  backupRetention: integer('backup_retention').default(7).notNull(),
+  acmeAccountKey: encrypted('acme_account_key')
 })
 
 export const services = pgTable('services', {
@@ -136,6 +137,7 @@ export const certificates = pgTable('certificates', {
   hostnames: text('hostnames').array().notNull(),
   issuer: text('issuer').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
+  managed: boolean('managed').default(false).notNull(),
   ...timestamps
 })
 

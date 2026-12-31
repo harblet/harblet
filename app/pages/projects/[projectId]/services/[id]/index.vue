@@ -17,7 +17,7 @@ if (error.value) {
 
 const database = computed(() => !!service.value && isDatabase(service.value.type))
 const web = computed(() => !!service.value && !database.value && !service.value.worker)
-const { data: domains } = await useFetch(`/api/services/${id.value}/domains`, { key: `domains-${id.value}`, immediate: web.value })
+const { data: domains, refresh: refreshDomains } = await useFetch(`/api/services/${id.value}/domains`, { key: `domains-${id.value}`, immediate: web.value })
 const { data: backupSettings } = await useFetch(`/api/services/${id.value}/backup-settings`, { key: `backup-settings-/api/services/${id.value}`, immediate: database.value })
 const { data: backups, refresh: refreshBackups } = await useFetch(`/api/services/${id.value}/backups`, { key: `backups-/api/services/${id.value}`, immediate: database.value })
 const { data: instances, error: instancesError } = useLazyFetch(`/api/services/${id.value}/instances`, { key: `instances-${id.value}`, server: false })
@@ -30,6 +30,9 @@ onMounted(() => {
     refreshMetrics({ dedupe: 'defer' })
     if (database.value) {
       refreshBackups({ dedupe: 'defer' })
+    }
+    if (web.value && !domains.value?.every(domain => domain.certificate)) {
+      refreshDomains({ dedupe: 'defer' })
     }
   }, 5000)
   onBeforeUnmount(() => clearInterval(timer))
@@ -255,7 +258,7 @@ const connection = computed<{ label: string, value: string, masked?: string }[] 
             :key="domain.id"
             :name="domain.hostname"
             :to="`https://${domain.hostname}`"
-            :status="domain.certificate ? undefined : { label: 'No certificate', color: 'error' }"
+            :status="domain.certificate ? undefined : domain.issuing ? gettingCertificate : noCertificate"
           />
 
           <p

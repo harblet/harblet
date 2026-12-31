@@ -22,10 +22,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const certificates = await db.query.certificates.findMany({
-    columns: { id: true, hostnames: true, issuer: true, expiresAt: true }
+    columns: { id: true, hostnames: true, issuer: true, expiresAt: true, createdAt: true, managed: true }
   })
   return service.domains.map((domain) => {
-    const certificate = matchCertificate(certificates, domain.hostname)
-    return { ...domain, certificate: certificate ? { id: certificate.id, issuer: certificate.issuer } : null }
+    const { certificate, issuing, error } = certificateState(certificates, domain.hostname)
+    return { ...domain, certificate: certificate ? { id: certificate.id, issuer: certificate.issuer } : null, issuing, error }
   })
 })

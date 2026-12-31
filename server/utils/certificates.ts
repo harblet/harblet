@@ -64,10 +64,18 @@ export function coversHostname(hostnames: string[], hostname: string) {
   return hostnames.includes(hostname) || hostnames.includes(`*.${hostname.slice(hostname.indexOf('.') + 1)}`)
 }
 
-export function matchCertificate<T extends { hostnames: string[], expiresAt: Date }>(certificates: T[], hostname: string) {
+const replacementPeriod = 7 * 24 * 60 * 60 * 1000
+
+export function expiresSoon({ expiresAt }: { expiresAt: Date }) {
+  return expiresAt.getTime() - Date.now() < replacementPeriod
+}
+
+export function matchCertificate<T extends { hostnames: string[], expiresAt: Date, managed: boolean }>(certificates: T[], hostname: string) {
   const now = new Date()
+  const rank = (certificate: T) => certificate.managed ? 1 : expiresSoon(certificate) ? 2 : 0
   return certificates
     .filter(certificate => certificate.expiresAt > now && coversHostname(certificate.hostnames, hostname))
-    .sort((a, b) => Number(b.hostnames.includes(hostname)) - Number(a.hostnames.includes(hostname))
+    .sort((a, b) => rank(a) - rank(b)
+      || Number(b.hostnames.includes(hostname)) - Number(a.hostnames.includes(hostname))
       || b.expiresAt.getTime() - a.expiresAt.getTime())[0]
 }

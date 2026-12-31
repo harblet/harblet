@@ -3,6 +3,7 @@ defineProps<{
   label?: string
   description?: string
   name?: string
+  help?: string
 }>()
 </script>
 
@@ -12,6 +13,7 @@ defineProps<{
     :label="label"
     :description="description"
     :name="name"
+    :help="help"
     orientation="horizontal"
     class="min-h-14 flex-col items-stretch px-4 py-3 sm:flex-row sm:items-center sm:gap-6"
     :ui="{ wrapper: 'min-w-0 flex-1', label: 'font-normal', container: 'w-full shrink-0 sm:w-80' }"

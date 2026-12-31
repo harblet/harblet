@@ -3,8 +3,6 @@ import { isDatabase, serviceParamsSchema } from '#shared/schemas/service'
 import { domains } from '../../../../database/schema'
 
 export default defineEventHandler(async (event) => {
-  const { user } = await requireUserSession(event)
-
   const params = await getValidatedRouterParams(event, serviceParamsSchema.safeParse)
   if (!params.success) {
     throw validationError(params.error)
@@ -24,7 +22,7 @@ export default defineEventHandler(async (event) => {
   if (service.worker || isDatabase(service.type)) {
     throw createError({ statusCode: 409, message: 'Only web services can have domains.' })
   }
-  await checkDomain(result.data.hostname, user.role === 'admin', 'hostname')
+  checkDomain(result.data.hostname, 'hostname')
 
   try {
     const domain = await db.transaction(async (tx) => {
@@ -34,6 +32,7 @@ export default defineEventHandler(async (event) => {
       await syncDomains(tx, service.projectId)
       return domain!
     })
+    requestDueCertificate(domain.hostname)
     setResponseStatus(event, 201)
     return domain
   } catch (error) {

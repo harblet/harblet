@@ -13,7 +13,7 @@ Harblet is a deploy platform you host on your own servers, as an alternative to 
 - **Templates.** authentik, Directus, GitLab, n8n, Plausible, Umami, Uptime Kuma and WordPress install in one click, with their database, volumes and domain. Each part is a normal service that you can change afterwards.
 - **Volumes.** A folder that keeps a service's files across deployments and restarts. A service with volumes stays on one server and stops briefly during a deployment. If that deployment fails, it stays stopped until you redeploy the one before.
 - **Backups.** Database dumps go to S3-compatible storage every 15 minutes, every hour or every day. Each one can be downloaded and restored. Harblet backs up its own database the same way.
-- **Domains with HTTPS.** Add your domains to a service and upload their certificates. Wildcard certificates work.
+- **Domains with HTTPS.** Add your domains to a service, and Harblet gets their certificates from Let's Encrypt and renews them. Or upload your own, wildcards included.
 - **Environment variables,** encrypted in Harblet's database.
 - **Deployments you can follow.** Build logs, live logs and health checks. If a deployment fails, the version before it keeps running, and an earlier deployment can be redeployed.
 - **Deploy on push.** A push to a service's branch deploys it. With the GitHub App that works on its own, as long as GitHub can reach Harblet. For GitLab and other Git hosts, add the service's deploy hook as a push webhook.
@@ -47,7 +47,7 @@ curl -fsSL https://harblet.com/install.sh | sudo HARBLET_URL=http://203.0.113.10
 ## First steps
 
 1. **Deploy a service.** Create a project and add a service: a Docker image, a Git repository, a database or a template. For private repositories, connect GitHub or GitLab first under Settings → Git. Services in a project reach each other at the internal address on each service's page. Other projects can't reach them.
-2. **Add a domain.** Point the domain with a DNS A record at the address shown on the service's Domains page and upload its certificate under Settings → Certificates. Then add the domain on that page, which shows whether the record is set.
+2. **Add a domain.** Point the domain with a DNS A record at the address shown on the service's Domains page, then add it there. The page shows whether the record is set, and Harblet gets the certificate from Let's Encrypt.
 3. **Give Harblet its own domain** under Settings → General. From then on you log in at `https://<domain>`, and you can close port 3000 in your firewall.
 4. **Set up backups.** Add your S3 storage as a backup destination under Settings → Backups, and choose it there for Harblet itself and on each database's Backups page. Copy the app secret from the same page and keep it somewhere safe, because restoring Harblet needs it.
 5. **Invite your team** under Members.

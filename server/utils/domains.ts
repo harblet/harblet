@@ -7,14 +7,9 @@ function domainError(field: string, message: string) {
   return createError({ statusCode: 409, message, data: { errors: [{ name: field, message }] } })
 }
 
-export async function checkDomain(hostname: string, admin: boolean, field: string) {
+export function checkDomain(hostname: string, field: string) {
   if (hostname === siteDomain()) {
     throw domainError(field, 'This domain is used by Harblet itself.')
-  }
-  if (!matchCertificate(await db.query.certificates.findMany({ columns: { hostnames: true, expiresAt: true } }), hostname)) {
-    throw domainError(field, admin
-      ? 'Upload a certificate for this domain under Settings → Certificates first.'
-      : 'Ask an admin to upload a certificate for this domain first.')
   }
 }
 
@@ -50,7 +45,8 @@ export async function syncDomains(tx: Transaction, projectId: string) {
         labels: {
           'app.kubernetes.io/name': service.hostname,
           'app.kubernetes.io/managed-by': 'harblet',
-          'harblet.com/domain': domain.id
+          'harblet.com/domain': domain.id,
+          ...(certificate && { 'harblet.com/certificate': certificate.id })
         },
         annotations: { 'traefik.ingress.kubernetes.io/router.entrypoints': 'websecure' }
       },
@@ -101,22 +97,11 @@ export async function syncCertificateDomains(tx: Transaction, hostnames: string[
     columns: { hostname: true },
     with: { service: { columns: { projectId: true } } }
   })).filter(domain => coversHostname(hostnames, domain.hostname))
-  const unsecured = domains.filter(domain => !matchCertificate(certificates, domain.hostname))
-  if (unsecured.length) {
-    const others = unsecured.length - 1
-    throw createError({
-      statusCode: 409,
-      message: `This certificate secures ${unsecured[0]!.hostname}${others ? ` and ${others} more ${others === 1 ? 'domain' : 'domains'}` : ''}. Upload its replacement or remove ${others ? 'the domains' : 'the domain'} first.`
-    })
-  }
 
   const siteHostname = siteDomain()
-  if (siteHostname && coversHostname(hostnames, siteHostname)) {
-    const certificate = matchCertificate(certificates, siteHostname)
-    if (!certificate) {
-      throw createError({ statusCode: 409, message: `This certificate secures Harblet's own domain, ${siteHostname}. Upload its replacement first.` })
-    }
-    await applySiteDomain(siteHostname, certificate)
+  const siteCertificate = siteHostname && coversHostname(hostnames, siteHostname) && matchCertificate(certificates, siteHostname)
+  if (siteCertificate) {
+    await applySiteDomain(siteHostname, siteCertificate)
   }
 
   const projectIds = new Set(domains.map(domain => domain.service.projectId))

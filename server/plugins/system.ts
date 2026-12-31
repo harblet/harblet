@@ -4,5 +4,4 @@ export default defineNitroPlugin(() => {
   }
   const logger = useLogger('plugins:system')
   applySystemComponents().then(upgradeServers).catch(error => logger.error(error))
-  syncSiteDomain().catch(error => logger.error(error))
 })

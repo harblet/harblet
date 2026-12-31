@@ -61,7 +61,7 @@ export function siteDomain() {
   return protocol === 'https:' ? hostname : undefined
 }
 
-export async function applySiteDomain(hostname: string, certificate: { certificate: string, privateKey: string }) {
+export async function applySiteDomain(hostname: string, certificate: { id: string, certificate: string, privateKey: string }) {
   await kubeApply({
     apiVersion: 'v1',
     kind: 'Secret',
@@ -78,7 +78,7 @@ export async function applySiteDomain(hostname: string, certificate: { certifica
     metadata: {
       name: 'harblet',
       namespace: systemNamespace,
-      labels: labels('harblet'),
+      labels: { ...labels('harblet'), 'harblet.com/certificate': certificate.id },
       annotations: { 'traefik.ingress.kubernetes.io/router.entrypoints': 'websecure' }
     },
     spec: {
@@ -98,21 +98,36 @@ export async function applySiteDomain(hostname: string, certificate: { certifica
   })
 }
 
-export async function syncSiteDomain() {
-  const hostname = siteDomain()
-  if (!hostname) {
-    return
-  }
-  const certificate = matchCertificate(await db.query.certificates.findMany(), hostname)
-  if (certificate) {
-    await applySiteDomain(hostname, certificate)
-  }
-}
-
 export async function applySystemComponents() {
   const { appSecret } = useRuntimeConfig()
   const password = Buffer.from(hkdfSync('sha256', appSecret, 'nuxt', 'harblet:registry-push', 24)).toString('base64url')
   const dockerConfig = { auths: { [registryHost]: { auth: Buffer.from(`push:${password}`).toString('base64') } } }
+
+  await kubeApply({
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'Ingress',
+    metadata: {
+      name: 'acme-challenge',
+      namespace: systemNamespace,
+      labels: labels('harblet'),
+      annotations: {
+        'traefik.ingress.kubernetes.io/router.entrypoints': 'websecure',
+        'traefik.ingress.kubernetes.io/router.priority': '1000'
+      }
+    },
+    spec: {
+      ingressClassName: 'traefik',
+      rules: [{
+        http: {
+          paths: [{
+            path: '/.well-known/acme-challenge',
+            pathType: 'Prefix',
+            backend: { service: { name: 'harblet', port: { name: 'http' } } }
+          }]
+        }
+      }]
+    }
+  })
 
   await kubeApply({
     apiVersion: 'v1',

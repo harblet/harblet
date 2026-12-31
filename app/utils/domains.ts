@@ -9,3 +9,7 @@ export function dnsStatus({ status, ipv6 }: { status: 'ok' | 'missing' | 'mismat
   }
   return ipv6 ? { label: 'Remove AAAA record', color: 'warning' } : { label: 'DNS set', color: 'neutral' }
 }
+
+export const noCertificate: Status = { label: 'No certificate', color: 'error' }
+
+export const gettingCertificate: Status = { label: 'Getting certificate', color: 'info', busy: true }

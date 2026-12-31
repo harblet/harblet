@@ -17,6 +17,7 @@ export default defineNitroPlugin((nitroApp) => {
     .then(resumeDeployments)
     .then(scheduleBackups)
     .then(scheduleMetrics)
+    .then(scheduleCertificates)
   nitroApp.hooks.hook('request', async () => {
     await migrated
   })

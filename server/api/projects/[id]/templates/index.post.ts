@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Project not found.' })
   }
   if (domain) {
-    await checkDomain(domain, user.role === 'admin', 'domain')
+    checkDomain(domain, 'domain')
   }
 
   try {
@@ -39,6 +39,9 @@ export default defineEventHandler(async (event) => {
       throw domainTaken('domain')
     }
     throw error
+  }
+  if (domain) {
+    requestDueCertificate(domain)
   }
 
   setResponseStatus(event, 204)

@@ -12,7 +12,9 @@ export default defineEventHandler(async (event) => {
     throw fail('This domain is already used by a service.')
   }
   if (!matchCertificate(await db.query.certificates.findMany(), hostname)) {
-    throw fail('Upload a certificate for this domain under Settings → Certificates first.')
+    await requestCertificate(hostname).catch((error) => {
+      throw error.statusCode === 409 ? fail(error.message) : error
+    })
   }
 
   await kubeFetch(`/apis/apps/v1/namespaces/${systemNamespace}/deployments/harblet`, {

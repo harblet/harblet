@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8e8090af-92c2-4a96-8edd-2132577667c4",
+  "prevIds": [
+    "5c72c0cb-3852-434e-86af-062a7739b68e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "certificates",
+        "managed"
+      ],
+      "writes": [
+        "s|col|public.certificates.managed",
+        "n|col|public.certificates.managed",
+        "e|col|public.certificates.managed"
+      ],
+      "reads": [
+        "n|tbl|public.certificates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "settings",
+        "acme_account_key"
+      ],
+      "writes": [
+        "s|col|public.settings.acme_account_key",
+        "n|col|public.settings.acme_account_key",
+        "e|col|public.settings.acme_account_key"
+      ],
+      "reads": [
+        "n|tbl|public.settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "certificates",
+        "name": "managed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settings",
+        "name": "acme_account_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
