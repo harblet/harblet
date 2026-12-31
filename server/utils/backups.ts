@@ -1,6 +1,8 @@
+import { rm } from 'node:fs/promises'
 import { pipeline } from 'node:stream'
 import type { Readable } from 'node:stream'
 import { finished } from 'node:stream/promises'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { createGunzip, createGzip } from 'node:zlib'
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3'
 import { Upload } from '@aws-sdk/lib-storage'
@@ -10,25 +12,39 @@ import type { BackupSchedule } from '#shared/schemas/backup'
 import { isDatabase } from '#shared/schemas/service'
 import { backups, restores, services, settings } from '../database/schema'
 import type { backupDestinations } from '../database/schema'
+import type { Dump } from './dumps'
 
 const logger = useLogger('backups')
 
 const heartbeat = 'while kill -0 $$ 2>/dev/null; do echo; sleep 1; done &'
 
+function postgresRestore(load: string) {
+  return [
+    heartbeat,
+    'set -e',
+    'export PGOPTIONS="-c client_min_messages=warning"',
+    'run() { psql -U "$POSTGRES_USER" -d template1 -q -v ON_ERROR_STOP=1 "$@"; }',
+    'trap \'run -c "DROP DATABASE IF EXISTS harblet_restore WITH (FORCE)"\' EXIT',
+    'run -c "DROP DATABASE IF EXISTS harblet_restore WITH (FORCE)" -c "CREATE DATABASE harblet_restore"',
+    load,
+    'trap - EXIT',
+    'run -c "DROP DATABASE \\"$POSTGRES_DB\\" WITH (FORCE)" -c "ALTER DATABASE harblet_restore RENAME TO \\"$POSTGRES_DB\\""'
+  ].join('\n')
+}
+
+const uploadRestore = 'pg_restore -U "$POSTGRES_USER" -d harblet_restore --exit-on-error --no-owner --no-acl'
+
+// psql, and pg_restore with a tar file, take a lost connection for the end of the file. So openDump ends both with a marker, behind more padding than pg_restore reads ahead.
+const uploadRestores = {
+  custom: postgresRestore(uploadRestore),
+  tar: postgresRestore(`${uploadRestore}\n[ "$(tail -c 8)" = complete ]`),
+  sql: postgresRestore('[ "$(psql -U "$POSTGRES_USER" -d harblet_restore -q -v ON_ERROR_STOP=1 -o /dev/null)" = complete ]')
+}
+
 const dumps = {
   postgres: {
     command: 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom',
-    restore: [
-      heartbeat,
-      'set -e',
-      'export PGOPTIONS="-c client_min_messages=warning"',
-      'run() { psql -U "$POSTGRES_USER" -d template1 -q -v ON_ERROR_STOP=1 "$@"; }',
-      'trap \'run -c "DROP DATABASE IF EXISTS harblet_restore WITH (FORCE)"\' EXIT',
-      'run -c "DROP DATABASE IF EXISTS harblet_restore WITH (FORCE)" -c "CREATE DATABASE harblet_restore"',
-      'pg_restore -U "$POSTGRES_USER" -d harblet_restore --exit-on-error',
-      'trap - EXIT',
-      'run -c "DROP DATABASE \\"$POSTGRES_DB\\" WITH (FORCE)" -c "ALTER DATABASE harblet_restore RENAME TO \\"$POSTGRES_DB\\""'
-    ].join('\n'),
+    restore: postgresRestore('pg_restore -U "$POSTGRES_USER" -d harblet_restore --exit-on-error'),
     extension: 'dump',
     gzip: false
   },
@@ -50,13 +66,17 @@ type StoredBackup = Pick<typeof backups.$inferSelect, 'id' | 'status' | 'key'> &
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
-async function lockIdle(tx: Transaction, serviceId: string | null) {
+function findRunningBackup(database: Pick<typeof db, 'query'>, serviceId: string | null) {
+  return database.query.backups.findFirst({ where: { serviceId: serviceId ?? { isNull: true }, status: 'running' }, columns: { id: true } })
+}
+
+async function lockIdle(tx: Transaction, serviceId: string | null, allowBackup = false) {
   if (serviceId) {
     await tx.select({ id: services.id }).from(services).where(eq(services.id, serviceId)).for('update')
   } else {
     await tx.select({ id: settings.id }).from(settings).for('update')
   }
-  if (await tx.query.backups.findFirst({ where: { serviceId: serviceId ?? { isNull: true }, status: 'running' }, columns: { id: true } })) {
+  if (!allowBackup && await findRunningBackup(tx, serviceId)) {
     throw createError({ statusCode: 409, message: 'A backup is running. Wait for it to finish.' })
   }
   if (serviceId && await tx.query.restores.findFirst({ where: { serviceId, status: 'running' }, columns: { id: true } })) {
@@ -164,6 +184,25 @@ export function createRestore(backupId: string, userId: string) {
   })
 }
 
+async function loadDump(id: string, service: { hostname: string, project: { namespace: string } }, command: string, open: () => Promise<Readable>) {
+  let input: Readable | undefined
+  let output: Readable | undefined
+
+  try {
+    input = await open()
+    output = await kubeExec(service.project.namespace, `${service.hostname}-0`, service.hostname, ['sh', '-c', command], input)
+    await finished(output.resume())
+    await db.update(restores).set({ status: 'succeeded', finishedAt: new Date() }).where(eq(restores.id, id))
+  } catch (error) {
+    logger.error(error)
+    const message = error instanceof KubeError && error.statusCode === 404 ? 'The database isn\'t running.' : (error as Error).message
+    await db.update(restores).set({ status: 'failed', error: message, finishedAt: new Date() }).where(eq(restores.id, id))
+  } finally {
+    input?.destroy()
+    output?.destroy()
+  }
+}
+
 export async function runRestore(id: string) {
   const restore = await db.query.restores.findFirst({
     where: { id },
@@ -178,21 +217,39 @@ export async function runRestore(id: string) {
   const { backup, service } = restore
   const dump = dumps[service.type as keyof typeof dumps]
   const client = s3Client(backup.destination)
-  let output: Readable | undefined
-
-  try {
+  await loadDump(id, service, dump.restore, async () => {
     const object = await client.send(new GetObjectCommand({ Bucket: backup.destination.config.bucket, Key: backup.key }))
     const body = object.Body as Readable
-    output = await kubeExec(service.project.namespace, `${service.hostname}-0`, service.hostname, ['sh', '-c', dump.restore], dump.gzip ? pipeline(body, createGunzip(), () => {}) : body)
-    await finished(output.resume())
-    await db.update(restores).set({ status: 'succeeded', finishedAt: new Date() }).where(eq(restores.id, id))
-  } catch (error) {
-    logger.error(error)
-    const message = error instanceof KubeError && error.statusCode === 404 ? 'The database isn\'t running.' : (error as Error).message
-    await db.update(restores).set({ status: 'failed', error: message, finishedAt: new Date() }).where(eq(restores.id, id))
+    return dump.gzip ? pipeline(body, createGunzip(), () => {}) : body
+  })
+  client.destroy()
+}
+
+export function createUploadRestore(serviceId: string, file: string, userId: string) {
+  return db.transaction(async (tx) => {
+    await lockIdle(tx, serviceId, true)
+    const [restore] = await tx.insert(restores).values({ serviceId, file, userId }).returning()
+    return restore!
+  })
+}
+
+export async function runUploadRestore(id: string, dump: Dump) {
+  try {
+    const restore = await db.query.restores.findFirst({
+      where: { id },
+      with: { service: { columns: { hostname: true }, with: { project: { columns: { namespace: true } } } } }
+    })
+    if (!restore) {
+      return
+    }
+    await loadDump(id, restore.service, uploadRestores[dump.format], async () => {
+      while (await findRunningBackup(db, restore.serviceId)) {
+        await sleep(2000)
+      }
+      return openDump(dump)
+    })
   } finally {
-    output?.destroy()
-    client.destroy()
+    await rm(dump.path, { force: true })
   }
 }
 

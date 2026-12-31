@@ -189,6 +189,7 @@ export const restores = pgTable('restores', {
   id: id(),
   serviceId: text('service_id').notNull().references(() => services.id, { onDelete: 'cascade' }),
   backupId: text('backup_id').references(() => backups.id, { onDelete: 'set null' }),
+  file: text('file'),
   userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
   status: backupStatus('status').default('running').notNull(),
   error: text('error'),

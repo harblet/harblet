@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "40f38a28-d1e7-4746-b4b6-1f65ca6da745",
+  "prevIds": [
+    "8e8090af-92c2-4a96-8edd-2132577667c4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "restores",
+        "file"
+      ],
+      "writes": [
+        "s|col|public.restores.file",
+        "n|col|public.restores.file",
+        "e|col|public.restores.file"
+      ],
+      "reads": [
+        "n|tbl|public.restores",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "restores",
+        "name": "file",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

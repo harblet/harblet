@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     columns: { id: true },
     with: {
       restores: {
-        columns: { id: true, status: true, error: true, createdAt: true, finishedAt: true },
+        columns: { id: true, file: true, status: true, error: true, createdAt: true, finishedAt: true },
         orderBy: { id: 'desc' },
         limit: 20,
         with: {

@@ -2,7 +2,7 @@
 import type { DropdownMenuItem, FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { z } from 'zod'
 import { backupSchedules, backupSettingsSchema, type BackupSchedule } from '#shared/schemas/backup'
-import { LazyBackupsDeletionModal, LazyBackupsRestoreModal } from '#components'
+import { LazyBackupsDeletionModal, LazyBackupsRestoreModal, LazyBackupsUploadModal } from '#components'
 
 const props = defineProps<{
   api: `/api/services/${string}` | '/api/settings'
@@ -11,6 +11,8 @@ const props = defineProps<{
   historyDescription?: string
   historyDocs?: string
   type?: string
+  serviceId?: string
+  online?: boolean
 }>()
 
 const emit = defineEmits<{ saved: [] }>()
@@ -19,6 +21,7 @@ const toast = useToast()
 const overlay = useOverlay()
 const deletionModal = overlay.create(LazyBackupsDeletionModal)
 const restoreModal = overlay.create(LazyBackupsRestoreModal)
+const uploadModal = overlay.create(LazyBackupsUploadModal)
 const { user } = useUserSession()
 const { data: settings, error, refresh: refreshSettings } = await useFetch(`${props.api}/backup-settings`, { key: `backup-settings-${props.api}` })
 const { data: backups, refresh: refreshBackups } = await useFetch(`${props.api}/backups`, { key: `backups-${props.api}` })
@@ -53,7 +56,15 @@ function reset() {
 watch([() => saved.value.destinationId, () => saved.value.schedule, () => saved.value.retention], reset, { immediate: true })
 
 const restore = computed(() => restores.value?.[0])
-const running = computed(() => !!backups.value?.some(backup => backup.status === 'running') || restore.value?.status === 'running')
+const backingUp = computed(() => !!backups.value?.some(backup => backup.status === 'running'))
+const restoring = computed(() => restore.value?.status === 'running')
+const running = computed(() => backingUp.value || restoring.value)
+const restoreLabel = computed(() => {
+  if (restoring.value) {
+    return restore.value?.file && backingUp.value ? 'Waiting for the running backup before restoring' : 'Restoring'
+  }
+  return restore.value?.status === 'failed' ? 'Failed to restore' : 'Restored'
+})
 
 function refresh() {
   return Promise.all([refreshBackups({ dedupe: 'defer' }), props.type && refreshRestores({ dedupe: 'defer' })])
@@ -111,6 +122,12 @@ async function restoreBackup(backup: Backup) {
   }
 }
 
+async function restoreFile() {
+  if (props.serviceId && await uploadModal.open({ serviceId: props.serviceId }).result) {
+    await refresh()
+  }
+}
+
 function actions(backup: Backup): DropdownMenuItem[] {
   if (backup.status === 'running') {
     return []
@@ -152,133 +169,156 @@ function actions(backup: Backup): DropdownMenuItem[] {
     empty="Add a backup destination first."
   />
 
-  <template v-else>
-    <UForm
-      id="backup-settings"
-      ref="form"
-      :schema="backupSettingsSchema"
-      :state="state"
-      @submit="onSubmit"
-    >
-      <PageGroup
-        :title="title"
-        :description="description"
-      >
-        <PageGroupRow
-          label="Destination"
-          name="destinationId"
-        >
-          <USelect
-            v-model="state.destinationId"
-            :items="destinations"
-            placeholder="Choose a destination"
-            class="w-full"
-          />
-        </PageGroupRow>
-
-        <PageGroupRow
-          label="Schedule"
-          name="schedule"
-        >
-          <USelect
-            v-model="state.schedule"
-            :items="schedules"
-            class="w-full"
-          />
-        </PageGroupRow>
-
-        <PageGroupRow
-          label="Scheduled backups to keep"
-          name="retention"
-        >
-          <UInputNumber
-            v-model="state.retention"
-            :min="1"
-            :max="100"
-            class="w-full"
-          />
-        </PageGroupRow>
-      </PageGroup>
-    </UForm>
-
-    <UAlert
-      v-if="restore"
-      :color="restore.status === 'failed' ? 'error' : restore.status === 'running' ? 'info' : 'neutral'"
-      variant="subtle"
-      :icon="restore.status === 'running' ? 'i-lucide-loader-circle' : 'i-lucide-archive-restore'"
-      :description="restore.error ?? undefined"
-      :ui="{ icon: restore.status === 'running' ? 'animate-spin' : '', description: 'whitespace-pre-wrap break-words' }"
-    >
-      <template #title>
-        {{ restore.status === 'running' ? 'Restoring' : restore.status === 'failed' ? 'Failed to restore' : 'Restored' }}
-        <template v-if="restore.backup">
-          the backup from
-          <NuxtTime
-            :datetime="restore.backup.createdAt"
-            locale="en-US"
-            date-style="medium"
-            time-style="short"
-          />
-        </template>
-        <template v-else>
-          a backup that was deleted since
-        </template>
-        <template v-if="restore.finishedAt">
-          on
-          <NuxtTime
-            :datetime="restore.finishedAt"
-            locale="en-US"
-            date-style="medium"
-            time-style="short"
-          />
-        </template>
-      </template>
-    </UAlert>
-
+  <UForm
+    v-else
+    id="backup-settings"
+    ref="form"
+    :schema="backupSettingsSchema"
+    :state="state"
+    @submit="onSubmit"
+  >
     <PageGroup
-      title="History"
-      :description="settings.destinationId ? historyDescription : 'Save a destination to start backing up.'"
-      :docs="settings.destinationId ? historyDocs : undefined"
-      :empty="backups?.length ? undefined : 'No backups yet. Click Back up now, or set a schedule.'"
+      :title="title"
+      :description="description"
     >
-      <template #action>
-        <UButton
-          label="Back up now"
-          icon="i-lucide-database-backup"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          :loading="starting"
-          :disabled="!settings.destinationId || running"
-          @click="onBackup"
+      <PageGroupRow
+        label="Destination"
+        name="destinationId"
+      >
+        <USelect
+          v-model="state.destinationId"
+          :items="destinations"
+          placeholder="Choose a destination"
+          class="w-full"
+        />
+      </PageGroupRow>
+
+      <PageGroupRow
+        label="Schedule"
+        name="schedule"
+      >
+        <USelect
+          v-model="state.schedule"
+          :items="schedules"
+          class="w-full"
+        />
+      </PageGroupRow>
+
+      <PageGroupRow
+        label="Scheduled backups to keep"
+        name="retention"
+      >
+        <UInputNumber
+          v-model="state.retention"
+          :min="1"
+          :max="100"
+          class="w-full"
+        />
+      </PageGroupRow>
+    </PageGroup>
+  </UForm>
+
+  <UAlert
+    v-if="restore"
+    :color="restore.status === 'failed' ? 'error' : restore.status === 'running' ? 'info' : 'neutral'"
+    variant="subtle"
+    :icon="restore.status === 'running' ? 'i-lucide-loader-circle' : 'i-lucide-archive-restore'"
+    :description="restore.error ?? undefined"
+    :ui="{ icon: restore.status === 'running' ? 'animate-spin' : '', description: 'whitespace-pre-wrap break-words' }"
+  >
+    <template #title>
+      {{ restoreLabel }}
+      <template v-if="restore.backup">
+        the backup from
+        <NuxtTime
+          :datetime="restore.backup.createdAt"
+          locale="en-US"
+          date-style="medium"
+          time-style="short"
+        />
+      </template>
+      <template v-else-if="restore.file">
+        the file {{ restore.file }}
+      </template>
+      <template v-else>
+        a backup that was deleted since
+      </template>
+      <template v-if="restore.finishedAt">
+        on
+        <NuxtTime
+          :datetime="restore.finishedAt"
+          locale="en-US"
+          date-style="medium"
+          time-style="short"
+        />
+      </template>
+    </template>
+  </UAlert>
+
+  <PageGroup
+    v-if="type === 'postgres'"
+    title="Restore from a file"
+  >
+    <PageGroupRow
+      label="PostgreSQL dump"
+      :description="online === false ? 'The database has to be running. Deploy it first.' : 'Replaces the whole database with a file from your computer, made with pg_dump.'"
+    >
+      <UButton
+        label="Choose file"
+        icon="i-lucide-upload"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        :disabled="!online || restoring"
+        @click="restoreFile"
+      />
+    </PageGroupRow>
+  </PageGroup>
+
+  <PageGroup
+    v-if="settings?.destinations.length"
+    title="History"
+    :description="settings.destinationId ? historyDescription : 'Save a destination to start backing up.'"
+    :docs="settings.destinationId ? historyDocs : undefined"
+    :empty="backups?.length ? undefined : 'No backups yet. Click Back up now, or set a schedule.'"
+  >
+    <template #action>
+      <UButton
+        label="Back up now"
+        icon="i-lucide-database-backup"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        :loading="starting"
+        :disabled="!settings.destinationId || running"
+        @click="onBackup"
+      />
+    </template>
+
+    <PageListRow
+      v-for="backup in backups"
+      :key="backup.id"
+      name="this backup"
+      :status="backupStatusBadge(backup.status)"
+      :error="backup.error ?? undefined"
+      menu
+      :actions="actions(backup)"
+    >
+      <template #name>
+        <NuxtTime
+          :datetime="backup.createdAt"
+          locale="en-US"
+          date-style="medium"
+          time-style="short"
         />
       </template>
 
-      <PageListRow
-        v-for="backup in backups"
-        :key="backup.id"
-        name="this backup"
-        :status="backupStatusBadge(backup.status)"
-        :error="backup.error ?? undefined"
-        menu
-        :actions="actions(backup)"
-      >
-        <template #name>
-          <NuxtTime
-            :datetime="backup.createdAt"
-            locale="en-US"
-            date-style="medium"
-            time-style="short"
-          />
-        </template>
-
-        <span v-if="backup.user">{{ backup.user.name }}</span>
-        <span v-else-if="backup.trigger === 'schedule'">Schedule</span>
-        <span v-if="backup.size !== null">{{ formatBytes(backup.size) }}</span>
-        <span v-if="backup.finishedAt">{{ formatDuration(backup.createdAt, backup.finishedAt) }}</span>
-      </PageListRow>
-    </PageGroup>
-  </template>
+      <span v-if="backup.user">{{ backup.user.name }}</span>
+      <span v-else-if="backup.trigger === 'schedule'">Schedule</span>
+      <span v-if="backup.size !== null">{{ formatBytes(backup.size) }}</span>
+      <span v-if="backup.finishedAt">{{ formatDuration(backup.createdAt, backup.finishedAt) }}</span>
+    </PageListRow>
+  </PageGroup>
 
   <slot />
 
