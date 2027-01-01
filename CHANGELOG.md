@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/harblet/harblet/compare/v1.2.0...v1.3.0) (2027-01-01)
+
+
+### Features
+
+* make the sidebar wieder ([d023108](https://github.com/harblet/harblet/commit/d0231081a46ba6880ec6b01e7be9ed03e4724891))
+
 ## [1.2.0](https://github.com/harblet/harblet/compare/v1.1.0...v1.2.0) (2026-12-31)
 
 
