@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/harblet/harblet/compare/v1.1.0...v1.2.0) (2026-12-31)
+
+
+### Features
+
+* restore a PostgreSQL database from an uploaded pg_dump file ([1a8d5c2](https://github.com/harblet/harblet/commit/1a8d5c2832b77e32d077d6bc62dea9266801ae65))
+
 ## [1.1.0](https://github.com/harblet/harblet/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 
