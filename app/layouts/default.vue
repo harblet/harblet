@@ -41,7 +41,7 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => [
     <UDashboardSidebar
       id="default"
       v-model:open="open"
-      :default-size="15"
+      :default-size="20"
       class="bg-elevated/25"
       :ui="{ footer: 'lg:border-t lg:border-default' }"
     >
